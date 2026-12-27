@@ -1,0 +1,111 @@
+namespace post
+
+// Plain C records let the web host render straight from Wasm memory.
+// scripts/layout.mjs derives byte offsets, sizes and names from this file.
+// Ledger is durable. Flight and Course belong to one outing.
+@repr(C)
+pub struct Ledger {
+    best: [f64; 8] = [0.0; 8]
+    express: [f64; 8] = [0.0; 8]
+    transit: [f64; 8] = [0.0; 8]
+    line: [i32; 8] = [0; 8]
+    trips: [i32; 8] = [0; 8]
+    ribbons: [i32; 8] = [0; 8]
+    marks: [i32; 8] = [0; 8]
+    weave: [i32; 7] = [0; 7]
+    served: i32 = 0
+    spools: i32 = 0
+    stamps: i32 = 0
+    tools: i32 = 0
+    fares: i32 = 0
+    ending: i32 = 0
+    gold: i32 = 0
+    favors: i32 = 0
+}
+
+@repr(C)
+pub struct Flight {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    vx: f64 = 360.0
+    vy: f64 = 0.0
+    prevX: f64 = 0.0
+    prevY: f64 = 0.0
+    finish: f64 = 0.0
+    time: f64 = 0.0
+    penalty: f64 = 0.0
+    par: f64 = 0.0
+    length: f64 = 0.0
+    original: f64 = 0.0
+    radius: f64 = 0.0
+    pivotX: f64 = 0.0
+    pivotY: f64 = 0.0
+    pivotSpeed: f64 = 0.0
+    phase: f64 = 0.0
+    reach: f64 = 0.0
+    kickBuffer: f64 = 0.0
+    catchDelay: f64 = 0.0
+    grace: f64 = 0.0
+    recovery: f64 = 0.0
+    windX: f64 = 0.0
+    windY: f64 = 0.0
+    impact: f64 = 0.0
+    onWire: f64 = 0.0
+    rideTime: f64 = 0.0
+    railTime: f64 = 0.0
+    speedPeak: f64 = 0.0
+    ropeTime: f64 = 0.0
+    rampX: f64 = -500.0
+    route: i32 = 0
+    express: i32 = 0
+    assist: i32 = 0
+    status: i32 = 0
+    previous: i32 = 0
+    events: i32 = 0
+    ground: i32 = -1
+    hook: i32 = -1
+    last: i32 = -1
+    next: i32 = -1
+    ideal: i32 = 0
+    pumped: i32 = 0
+    spring: i32 = 0
+    held: i32 = 0
+    checkpoint: i32 = 0
+    falls: i32 = 0
+    casts: i32 = 0
+    vaults: i32 = 0
+    pumps: i32 = 0
+    favor: i32 = 0
+    lifts: i32 = 0
+    clean: i32 = 0
+    chain: i32 = 0
+    longest: i32 = 0
+    path: i32 = 0
+    pickups: i32 = 0
+    bells: i32 = 0
+    secured: i32 = 0
+    ride: i32 = 0
+    rank: i32 = 0
+    paid: i32 = 0
+    first: i32 = 0
+    record: i32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Item {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    width: f64 = 0.0
+    rise: f64 = 0.0
+    value: f64 = 0.0
+    kind: i32 = 0
+    key: i32 = 0
+}
+
+@repr(C)
+pub struct Course {
+    pieces: [Item; 256] = [Item {}; 256]
+    count: i32 = 0
+    spans: i32 = 0
+}
+

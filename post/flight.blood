@@ -1,0 +1,290 @@
+namespace post
+
+// Wind columns are fields, not instantaneous jump pads. Their forces
+// act on the constrained tangent too, so the side you enter matters.
+priv fn air(c: Course, mut r: Flight) {
+    r.windX = 0.0
+    r.windY = 0.0
+    let high = r.y < baseline(r.x) - 245.0
+    for i in 0..c.count.to_u64() {
+        let p = c.pieces[i]
+        if p.kind != GUST || r.x < p.x || r.x > p.x + p.width { continue }
+        let w: f64 = if high { 0.24 } else { 1.0 }
+        r.windX += p.value*w
+        r.windY += p.rise*w
+    }
+}
+
+priv fn ridge(p: Item, x: f64) -> f64 {
+    p.y + p.rise*clamp((x-p.x)/p.width, 0.0, 1.0)
+}
+
+priv fn slide(mut r: Flight, c: Course) {
+    let g = c.pieces[r.ground.to_u64()]
+    let rail = g.kind == RAIL
+    if rail { r.railTime += DT }
+    let target: f64 = if rail { 453.0 } else { 341.0 }
+    let acceleration = clamp((target - r.vx)*1.58,-399.0,240.0)
+    r.vx += (acceleration + g.rise/g.width*127.0 + r.windX*0.24)*DT
+    r.x += r.vx*DT
+    r.vy = r.vx*g.rise/g.width
+    r.y = ridge(g,r.x)
+    if r.x >= g.x + g.width {
+        r.grace = 0.119
+        r.ground = -1
+        if rail { r.vy -= 66.0 }
+    }
+}
+
+priv fn land(book: Ledger, mut r: Flight, c: Course) {
+    if r.vy < -80.0 { return }
+    for i in 0..c.count.to_u64() {
+        let g = c.pieces[i]
+        if g.kind != ROOF && g.kind != RAIL { continue }
+        if r.x < g.x || r.x > g.x + g.width { continue }
+        let surface = ridge(g, r.x)
+        if r.prevY > ridge(g, r.prevX) + 9.0 || r.y < surface - 2.0 { continue }
+        r.impact = std.num.max(0.0, r.vy - r.vx*g.rise/g.width)
+        r.y = surface
+        r.ground = i.to_i32()
+        r.last = -1
+        r.spring = book.tools & 1
+        r.vy = r.vx*g.rise/g.width
+        r.grace = 0.0
+        r.events = r.events | LAND
+        if g.kind == RAIL {
+            r.events = r.events | GRIND
+            r.vx = clamp(r.vx + 79.0 + r.impact*0.116, 350.0, 742.0)
+        } else {
+            r.vx = clamp(r.vx*0.865, 305.0, 605.0)
+            r.chain = 0
+        }
+        return
+    }
+}
+
+priv fn vault(mut r: Flight, c: Course) {
+    let rail = r.ground >= 0 && c.pieces[r.ground.to_u64()].kind == RAIL
+    if r.ride == 1 {
+        r.vy = -512.0
+        r.vx += 185.0
+    } else if r.ground >= 0 || r.grace > 0.0 {
+        r.vy = if rail { -551.0 } else { -465.0 }
+        r.vx = clamp(r.vx + (if rail { 126.0 } else { 68.0 }), 350.0, 830.0)
+    } else if r.spring == 1 {
+        r.spring = 0
+        r.vy = -458.0
+        r.vx = clamp(r.vx + 71.0, 300.0, 830.0)
+        r.events = r.events | SPRING
+    } else { return }
+    r.vaults += 1
+    r.events = r.events | BOOST
+    r.grace = 0.0
+    r.kickBuffer = 0.0
+    r.ground = -1
+    r.ride = 0
+}
+
+priv fn fall(book: Ledger, mut r: Flight, c: Course) {
+    let drag = 0.117*r.vx
+    r.vx = clamp(r.vx + (r.windX + 40.0 - drag)*DT, 228.0, 933.0)
+    r.vy = clamp(r.vy + (GRAVITY + r.windY)*DT, -705.0, 970.0)
+    r.x += r.vx*DT
+    r.y += r.vy*DT
+    land(book, mut r,c)
+}
+
+priv fn trolley_speed(book: Ledger) -> f64 {
+    if has(book.tools, 16) { 439.0 } else { 328.0 }
+}
+
+@export("hp_speed")
+pub fn carriage(book: Ledger) -> f64 { trolley_speed(book) }
+
+priv fn board(book: Ledger, mut r: Flight) {
+    if !built(book,r.route) || r.express != 0 || r.route == 7 { return }
+    let line = cable(book.line[r.route.to_u64()], r.x)
+    // The first outbound trolley waits for us at the platform. There
+    // are more every 1,680 px. Reel near one to catch it in flight.
+    let d = r.time*trolley_speed(book) - r.x
+    let nearest = d - std.f64.floor(d/1680.0 + 0.5)*1680.0
+    if r.x > 8.0 && (abs(nearest) > 61.0 || abs(line + 24.0 - r.y) > 83.0) { return }
+    r.ride = 1
+    r.spring = 1
+    r.ground = -1
+    r.x += nearest
+    r.events = r.events | RIDE
+}
+
+priv fn ride(book: Ledger, mut r: Flight) {
+    r.vx = trolley_speed(book)
+    r.x += r.vx*DT
+    r.y = cable(book.line[r.route.to_u64()],r.x) + 24.0
+    r.vy = (r.y-r.prevY)/DT
+    r.rideTime += DT
+}
+
+priv fn collect(book: Ledger, mut r: Flight, c: Course, reel: bool) {
+    let magnet: f64 = if has(book.tools, 32) { 113.0 } else { 67.0 }
+    for i in 0..c.count.to_u64() {
+        let p = c.pieces[i]
+        let dx = abs(r.x-p.x)
+        if dx > 117.0 { continue }
+        let dy = r.y - 32.0 - p.y
+        if p.kind == MARK && !has(r.pickups,bit(p.key)) && norm(dx,dy) < magnet {
+            r.pickups = r.pickups | bit(p.key)
+            r.events = r.events | PICK
+        } else if p.kind == CHIME && !has(r.bells,bit(p.key)) && norm(dx,dy) < 86.0 {
+            r.bells = r.bells | bit(p.key)
+            r.vx = std.num.min(r.vx + 101.0, 910.0)
+            r.spring = book.tools & 1
+            r.events = r.events | BELL
+        } else if p.kind == ELEVATOR && reel && r.ride == 0 && dx < 45.0 && abs(dy) < 125.0 && r.rampX != p.x {
+            r.rampX = p.x
+            r.ground = -1
+            r.last = r.hook
+            r.hook = -1
+            r.ideal = 0
+            r.vy = -756.0
+            r.vx = clamp(r.vx + 147.0,450.0,780.0)
+            r.lifts += 1
+            r.spring = 1
+            r.catchDelay = 0.25
+            r.events = r.events | LIFT
+        }
+    }
+}
+
+priv fn lose(mut r: Flight, reason: i32) {
+    r.falls += 1
+    r.penalty += 2.0
+    r.events = r.events | reason
+    r.recovery = 0.53
+    r.chain = 0
+    r.ideal = 0
+    r.hook = -1
+    r.ride = 0
+    r.ground = -1
+    r.held = 0
+}
+
+priv fn reset_at_post(book: Ledger, mut r: Flight) {
+    r.x = r.checkpoint.to_f64()*SPAN
+    r.y = baseline(r.x) - 18.0
+    r.vx = 380.0
+    r.vy = -138.0
+    r.prevX = r.x
+    r.prevY = r.y
+    r.grace = 0.17
+    r.last = -1
+    r.catchDelay = 0.0
+    r.kickBuffer = 0.0
+    r.spring = book.tools & 1
+    r.rampX = -500.0
+}
+
+priv fn arrival(mut book: Ledger, mut r: Flight) {
+    let k = zone(r.x)
+    let above = r.y - baseline(r.x)
+    if above > 311.0 && r.hook < 0 {
+        lose(mut r, MISS)
+        return
+    }
+    if above < -498.0 {
+        r.vy = std.num.max(r.vy, 40.0)
+    }
+    if k > r.checkpoint {
+        if r.route == 7 && r.secured < k {
+            lose(mut r, FRAY)
+            return
+        }
+        if r.x >= r.finish {
+            settle(mut book, mut r)
+            return
+        }
+        r.checkpoint = k
+        r.events = r.events | CHECK
+    }
+    let mid = k.to_f64()*SPAN + SPAN*0.50
+    if r.prevX < mid && r.x >= mid && above < -52.0 {
+        r.path = r.path | bit(k)
+    }
+}
+
+priv fn simulate(mut book: Ledger, mut r: Flight, c: Course, buttons: i32) {
+    r.events = 0
+    if r.status == 2 || c.count == 0 { return }
+    let pressed = buttons & (7 - r.previous)
+    r.previous = buttons
+    if r.status == 0 {
+        if buttons == 0 { return }
+        r.status = 1
+    }
+    if r.recovery > 0.0 {
+        r.recovery = std.num.max(0.0,r.recovery-DT)
+        if r.recovery == 0.0 {
+            reset_at_post(book,mut r)
+            r.status = 0
+            r.previous = 0
+        }
+        return
+    }
+    r.prevX = r.x
+    r.prevY = r.y
+    r.grace = std.num.max(0.0, r.grace-DT)
+    r.catchDelay = std.num.max(0.0, r.catchDelay-DT)
+    r.kickBuffer = std.num.max(0.0, r.kickBuffer-DT)
+    if has(pressed, KICK) { r.kickBuffer = 0.19 }
+    let reel = has(buttons, REEL)
+    let holding = has(buttons, ROPE)
+    if !holding { r.held = 0 }
+    r.reach = catch_radius(book, r)
+    air(c, mut r)
+    if r.hook >= 0 && !holding {
+        release(mut r, c, false)
+    }
+    if r.hook < 0 {
+        if has(pressed, REEL) && !holding && r.ride == 0 { board(book,mut r) }
+        r.next = choose(c, r, reel)
+        if holding && r.held == 0 && r.next >= 0 && r.catchDelay == 0.0 {
+            let anchor = c.pieces[r.next.to_u64()]
+            latch(mut r,anchor)
+            r.spring = book.tools & 1
+        }
+    }
+    if r.hook >= 0 {
+        swing(book, mut r, c, reel)
+    } else {
+        if r.kickBuffer > 0.0 { vault(mut r, c) }
+        if r.ride == 1 { ride(book, mut r) }
+        else if r.ground >= 0 { slide(mut r, c) }
+        else { fall(book, mut r, c) }
+    }
+    r.time += DT
+    r.speedPeak = std.num.max(r.speedPeak, r.vx)
+    collect(book,mut r,c,reel)
+    arrival(mut book,mut r)
+}
+
+@export("hp_step")
+pub fn step(mut book: Ledger, mut r: Flight, c: Course, buttons: i32) -> i32 {
+    simulate(mut book,mut r,c, buttons & 7)
+    r.events
+}
+
+// Resume from an existing relay, never in mid-swing. The host keeps
+// numeric counters from the active outing. Pointers, attachment indices,
+// power, position, speed and route rules all come from the fresh start.
+@export("hp_resume")
+pub fn resume(book: Ledger, mut r: Flight, c: Course, checkpoint: i32) -> i32 {
+    if checkpoint < 0 || checkpoint >= c.spans || r.status != 0 { return 0 }
+    r.checkpoint = checkpoint
+    if r.route == 7 { r.secured = checkpoint }
+    if checkpoint > 0 { reset_at_post(book,mut r) }
+    1
+}
+
+@export("hp_assist")
+pub fn adjust(mut r: Flight, level: i32) {
+    r.assist = std.num.clamp(level, 0, 2)
+}

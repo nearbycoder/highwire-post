@@ -1,0 +1,9 @@
+.studio/
+node_modules/
+**/target/
+**/.blood/
+**/build/
+*.wav
+*.dat
+.env*
+.DS_Store

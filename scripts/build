@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scripts/blood check
+scripts/blood test
+scripts/blood build post --emit cdylib --target wasm32-unknown-unknown --release -o ../site/play/game.wasm
+node scripts/layout.mjs

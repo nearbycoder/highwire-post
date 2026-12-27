@@ -1,0 +1,183 @@
+namespace post
+
+// The two arms meet at Blueglass. Each arm can be completed independently.
+priv const REQUIRE: [i32; 8] = [0, 1, 1, 2, 4, 24, 32, 127]
+priv const SPANS: [i32; 8] = [4, 6, 6, 7, 7, 8, 9, 14]
+priv const PRICES: [i32; 6] = [0, 10, 15, 18, 24, 30]
+
+priv fn valid(id: i32) -> bool { id >= 0 && id < 8 }
+priv fn built(book: Ledger, id: i32) -> bool { valid(id) && has(book.served, bit(id)) }
+priv fn open_route(book: Ledger, id: i32) -> bool {
+    if !valid(id) { return false }
+    let need = REQUIRE[id.to_u64()]
+    (book.served & need) == need
+}
+
+@export("hp_open")
+pub fn available(book: Ledger, id: i32) -> i32 {
+    if open_route(book, id) { 1 } else { 0 }
+}
+
+@export("hp_price")
+pub fn price(tool: i32) -> i32 {
+    if tool < 0 || tool >= 6 { return -1 }
+    PRICES[tool.to_u64()]
+}
+
+@export("hp_fit")
+pub fn fit(mut book: Ledger, tool: i32) -> i32 {
+    if tool <= 0 || tool >= 6 || !built(book, 0) || has(book.tools, bit(tool)) { return 0 }
+    let cost = PRICES[tool.to_u64()]
+    if book.stamps < cost { return 0 }
+    book.stamps -= cost
+    book.tools = book.tools | bit(tool)
+    1
+}
+
+priv fn deposit(mut book: Ledger, n: i32) {
+    book.stamps = std.num.min(book.stamps + n, 999999)
+}
+
+// Each time a carriage gets to the next town, its fare pays postage.
+// The first arrival powers that line's lifts. Suspend/resume is capped.
+priv fn schedule(book: Ledger, id: i32) -> f64 {
+    let t = 19.0 + id.to_f64() * 2.0
+    if has(book.tools, 16) { t * 0.65 } else { t }
+}
+
+@export("hp_period")
+pub fn period(book: Ledger, id: i32) -> f64 {
+    if valid(id) { schedule(book, id) } else { 0.0 }
+}
+
+@export("hp_service")
+pub fn service(mut book: Ledger, seconds: f64) -> i32 {
+    if !(seconds > 0.0) { return 0 }
+    let delta = std.num.min(seconds, 240.0)
+    let fares: i32 = 0
+    for i in 0..8 {
+        let id = i.to_i32()
+        if !built(book, id) { continue }
+        let t = book.transit[i] + delta / schedule(book, id)
+        let n = t.to_i32()
+        book.transit[i] = t - n.to_f64()
+        if n > 0 {
+            book.trips[i] = std.num.min(999999, book.trips[i] + n)
+            fares += n
+        }
+    }
+    book.fares = std.num.min(book.fares + fares, 9999999)
+    deposit(mut book, fares)
+    fares
+}
+
+// Weave in any order. We re-use the stored height of each span in the
+// woven cable, so reversing the braid changes the sea crossing itself.
+@export("hp_weave")
+pub fn weave(mut book: Ledger, id: i32) -> i32 {
+    if id < 0 || id > 6 || !open_route(book, 7) || book.spools >= 7 { return 0 }
+    for i in 0..book.spools.to_u64() {
+        if book.weave[i] == id { return 0 }
+    }
+    book.weave[book.spools.to_u64()] = id
+    book.spools += 1
+    1
+}
+
+@export("hp_unwind")
+pub fn unwind(mut book: Ledger) -> i32 {
+    if book.spools == 0 { return 0 }
+    book.spools -= 1
+    book.weave[book.spools.to_u64()] = 0
+    1
+}
+
+@export("hp_finish")
+pub fn stamp_reply(mut book: Ledger) -> i32 {
+    if !built(book, 7) { return 0 }
+    book.ending = 1
+    1
+}
+
+priv fn deadline(id: i32, express: i32) -> f64 {
+    // Dispatch targets include a little extra time for the sea locks.
+    let length = SPANS[id.to_u64()].to_f64() * SPAN
+    let speed = if express != 0 { 621.0 } else { 475.0 }
+    std.f64.ceil(length / speed + (if id == 7 { 4.0 } else { 0.0 }))
+}
+
+@export("hp_par")
+pub fn par(id: i32, express: i32) -> f64 {
+    if valid(id) { deadline(id, express) } else { 0.0 }
+}
+
+priv fn settle(mut book: Ledger, mut r: Flight) {
+    if r.status != 1 { return }
+    r.status = 2
+    r.events = r.events | DELIVER
+    r.hook = -1
+    r.ride = 0
+    let i = r.route.to_u64()
+    let total = r.time + r.penalty
+    let flags = (if r.falls == 0 { 1i32 } else { 0i32 }) |
+        (if total <= r.par { 2i32 } else { 0i32 }) |
+        (if r.pickups == 7 { 4i32 } else { 0i32 })
+    let fresh = r.pickups & (7 - book.marks[i])
+    r.rank = flags
+    let errand = !has(book.favors, bit(r.route)) && progress(r) >= goal(r.route)
+    if errand {
+        r.favor = 1
+        book.favors = book.favors | bit(r.route)
+    }
+    r.paid = 2 + 7*r.favor + 3 * tally(fresh) + std.num.min(6, r.clean / 3) + tally(flags)
+    if !built(book, r.route) {
+        r.first = 1
+        r.paid += 9
+        book.line[i] = r.path
+        book.served = book.served | bit(r.route)
+        book.tools = book.tools | 1
+    }
+    book.marks[i] = book.marks[i] | r.pickups
+    book.ribbons[i] = book.ribbons[i] | flags
+    if r.express == 1 {
+        if book.express[i] == 0.0 || total < book.express[i] {
+            book.express[i] = total
+            r.record = 1
+        }
+        if total <= r.par && r.falls == 0 {
+            book.gold = book.gold | bit(r.route)
+            r.paid += 7
+        }
+    } else if book.best[i] == 0.0 || total < book.best[i] {
+        book.best[i] = total
+        r.record = 1
+    }
+    let pay = r.paid
+    deposit(mut book, pay)
+}
+
+priv fn goal(id: i32) -> i32 {
+    match id {
+        0 => 3, 1 => 12, 2 => 2, 3 => 5,
+        4 => 3, 5 => 2, 6 => 7, _ => 14,
+    }
+}
+
+priv fn progress(r: Flight) -> i32 {
+    match r.route {
+        0 => r.longest,
+        1 => (r.railTime*10.0).to_i32(),
+        2 => tally(r.bells),
+        3 => r.pumps,
+        4 => tally(r.path),
+        5 => tally(r.pickups),
+        6 => r.longest,
+        _ => if r.falls == 0 { r.secured } else { 0 },
+    }
+}
+
+@export("hp_progress")
+pub fn errand_progress(r: Flight) -> i32 { progress(r) }
+
+@export("hp_goal")
+pub fn errand_goal(id: i32) -> i32 { goal(id) }

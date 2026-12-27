@@ -1,0 +1,50 @@
+namespace post
+
+test "two diverging routes meet at the observatory" {
+    let ledger = Ledger {}
+    assert open_route(ledger, 0)
+    assert !open_route(ledger, 2)
+    let run = Flight { status: 1, time: 19.0, path: 9, par: 20.0 }
+    settle(mut ledger, mut run)
+    assert ledger.stamps == 13
+    assert ledger.tools == 1
+    assert ledger.line[0] == 9
+    assert open_route(ledger, 1)
+    assert open_route(ledger, 2)
+    assert !open_route(ledger, 3)
+    settle(mut ledger, mut run)
+    assert ledger.stamps == 13
+    ledger.served = 15
+    assert !open_route(ledger, 5)
+    ledger.served = 31
+    assert open_route(ledger, 5)
+}
+
+test "ticket revenue runs while away and saturates" {
+    let ledger = Ledger { served: 1 }
+    assert service(mut ledger, 10.0) == 0
+    assert service(mut ledger, 9.1) == 1
+    assert ledger.trips[0] == 1
+    assert ledger.stamps == 1
+    assert service(mut ledger, 10000.0) == 12
+    assert fit(mut ledger, 2) == 0
+    assert fit(mut ledger, 1) == 1
+    assert fit(mut ledger, 1) == 0
+    assert ledger.stamps == 3
+}
+
+test "each service spool threads exactly once" {
+    let book = Ledger {}
+    assert weave(mut book, 1) == 0
+    book.served = 127
+    assert weave(mut book, 3) == 1
+    assert weave(mut book, 3) == 0
+    assert unwind(mut book) == 1
+    assert unwind(mut book) == 0
+    for i in 0..7 {
+        assert weave(mut book, 6 - i.to_i32()) == 1
+    }
+    assert weave(mut book, 7) == 0
+    assert book.spools == 7
+    assert book.weave[6] == 0
+}

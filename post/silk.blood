@@ -1,0 +1,169 @@
+namespace post
+
+// The constrained point is at the courier's shoulder. A rotating unit
+// vector, a length and a tangential velocity define the taut pendulum.
+// While airborne the same velocity is used directly in Cartesian space.
+pub const SHOULDER: f64 = 38.0
+
+priv fn catch_radius(book: Ledger, r: Flight) -> f64 {
+    let radius: f64 = if r.route == 0 { 395.0 } else { 362.0 }
+    if has(book.tools, 2) { radius += 38.0 }
+    if r.assist >= 1 { radius += 51.0 }
+    if r.vy > 405.0 { radius += 38.0 }
+    radius
+}
+
+priv fn choose(c: Course, r: Flight, high: bool) -> i32 {
+    let best: i32 = -1
+    let cost: f64 = 10000.0
+    for i in 0..c.count.to_u64() {
+        let p = c.pieces[i]
+        if p.kind != RING && p.kind != HIGH && p.kind != WANDER && p.kind != THREAD { continue }
+        let ahead = p.x - r.x
+        if i.to_i32() == r.last || ahead < -62.0 || ahead > 371.0 { continue }
+        let down = r.y - SHOULDER - height(p, r.time)
+        if down < 28.0 { continue }
+        let d = norm(ahead, down)
+        if d > r.reach || d < 78.0 { continue }
+        // Let a rising courier pass under an early cast. Holding to cast
+        // is a standing request, not a single frame of collision.
+        if r.vy < -70.0 && ahead > 134.0 && !high { continue }
+        let score = abs(ahead - 218.0)*0.68 + abs(d - 275.0)*0.32
+        if ahead < 8.0 { score += 90.0 }
+        if high { score -= down*1.5 }
+        else if p.kind == HIGH { score += 47.0 }
+        if score < cost {
+            cost = score
+            best = i.to_i32()
+        }
+    }
+    best
+}
+
+priv fn latch(mut r: Flight, p: Item) {
+    r.hook = r.next
+    r.ground = -1
+    r.ride = 0
+    r.grace = 0.0
+    r.casts += 1
+    r.pivotX = p.x
+    r.pivotY = height(p, r.time)
+    r.pivotSpeed = (height(p, r.time + DT) - r.pivotY) / DT
+    let dx = r.x - r.pivotX
+    let dy = r.y - SHOULDER - r.pivotY
+    let d = norm(dx, dy)
+    r.original = d
+    r.length = d
+    r.radius = dx / d
+    // A short, compliant take-up redirects part of the radial speed.
+    // Project the remainder onto the tangent so the line never stretches.
+    let tangent = (r.vx*dy - (r.vy-r.pivotSpeed)*dx) / d
+    let speed = clamp(tangent*0.66 + norm(r.vx, r.vy)*0.34, 211.0, 710.0)
+    r.vx = speed * dy/d
+    r.vy = -speed * dx/d + r.pivotSpeed
+    r.ropeTime = 0.0
+    r.pumped = 0
+    r.ideal = 0
+    r.events = r.events | CAST
+}
+
+priv fn window(book: Ledger, r: Flight) -> bool {
+    let extra: f64 = if has(book.tools, 4) { 0.089 } else { 0.0 }
+    if r.assist >= 1 { extra += 0.083 }
+    if r.route == 0 && r.express == 0 { extra += 0.043 }
+    let lo: f64 = if r.express == 1 { 0.255 } else { 0.172 }
+    let hi: f64 = if r.express == 1 { 0.47 } else { 0.559 }
+    r.radius >= lo-extra && r.radius <= hi+extra && r.vx > 100.0
+}
+
+priv fn release(mut r: Flight, c: Course, auto: bool) {
+    let p = c.pieces[r.hook.to_u64()]
+    r.events = r.events | DROP
+    if r.ideal == 1 {
+        let gain: f64 = if p.kind == HIGH || p.kind == THREAD { 126.0 } else { 62.0 }
+        gain += 45.0*clamp(1.0 - abs(0.356 - r.radius)*5.0,0.0,1.0)
+        if r.pumped == 1 { gain += 28.0 }
+        r.vx = clamp(r.vx + gain, 426.0, 861.0)
+        r.vy = clamp(r.vy - 88.0, -500.0, -262.0)
+        r.clean += 1
+        r.chain += 1
+        r.longest = std.num.max(r.longest, r.chain)
+        r.events = r.events | SWEET
+    } else {
+        r.chain = 0
+        r.vx = std.num.max(215.0, r.vx)
+        if auto { r.vy = clamp(r.vy, -335.0, 0.0) }
+    }
+    if r.route == 7 && r.ropeTime >= 0.07 {
+        let k = zone(p.x)
+        if k == r.secured {
+            r.secured += 1
+            r.events = r.events | STRAND
+        }
+    }
+    r.last = r.hook
+    r.hook = -1
+    r.ideal = 0
+    r.catchDelay = 0.092
+    if auto && r.assist < 2 { r.held = 1 }
+}
+
+priv fn swing(book: Ledger, mut r: Flight, c: Course, reel: bool) {
+    let p = c.pieces[r.hook.to_u64()]
+    let len = r.length
+    let dx = (r.x - r.pivotX)/len
+    let dy = (r.y - SHOULDER - r.pivotY)/len
+    let ay = GRAVITY + r.windY
+    let gravity_tangent = r.windX*dy - ay*dx
+    let v = r.vx*dy - (r.vy - r.pivotSpeed)*dx
+    v += (gravity_tangent - 0.048*v)*DT
+    let autoPump = r.assist == 2 && dx > -0.08
+    if (r.kickBuffer > 0.0 || autoPump) && r.pumped == 0 && dx > -0.61 && dx < 0.6 && v > 0.0 {
+        v += 98.0 + 111.0 * (1.0 - abs(dx))
+        r.pumped = 1
+        r.pumps += 1
+        r.kickBuffer = 0.0
+        r.events = r.events | PUMP
+    }
+    // A return spring takes up excess silk on very long catches.
+    // This caps the depth of the valley without snapping the position.
+    let slack = clamp(baseline(p.x) - p.y + 66.0, 192.0, 304.0)
+    if len > slack {
+        r.length = std.num.max(slack, len - 314.0*DT)
+    }
+    if reel && r.length > 100.0 {
+        let rate: f64 = if has(book.tools, 8) { 243.0 } else { 163.0 }
+        let prior = r.length
+        r.length = std.num.max(100.0, prior - rate*DT)
+        // Pulling in does work, preserving angular momentum (m v r).
+        v *= prior / r.length
+    }
+    let cruise = 596.0 + 113.0*r.pumped.to_f64()
+    if p.kind == HIGH || p.kind == THREAD { cruise += 77.0 }
+    v = clamp(v, -710.0, cruise)
+    // Rotation with a small-angle expansion, then normalize. Even at
+    // maximum speed and minimum length a step is under 0.094 radians.
+    let a = v*DT/r.length
+    let s = a*(1.0-a*a/6.0)
+    let co = 1.0-a*a*0.5
+    let xx = dx*co + dy*s
+    let yy = dy*co - dx*s
+    let unit = norm(xx, yy)
+    let nx = xx/unit
+    let ny = yy/unit
+    let pivot = height(p, r.time + DT)
+    r.pivotSpeed = (pivot-r.pivotY)/DT
+    r.pivotY = pivot
+    r.x = r.pivotX + nx*r.length
+    r.y = pivot + ny*r.length + SHOULDER
+    r.vx = v*ny
+    r.vy = -v*nx + r.pivotSpeed
+    r.radius = nx
+    r.phase = ny
+    r.ideal = if window(book,r) { 1 } else { 0 }
+    r.onWire += DT
+    r.ropeTime += DT
+    if (r.assist == 2 && r.ideal == 1 && nx > 0.29) || (ny < 0.292 && nx > 0.0) || r.ropeTime > 3.2 {
+        release(mut r, c, true)
+    }
+}

@@ -1,0 +1,93 @@
+namespace post
+
+test "silk is taut over the entire launch and impulse is tangential" {
+    let c = Course {}
+    let book = Ledger {}
+    let r = Flight {}
+    assert start(book,mut r,mut c,0,0,0) == 1
+    assert c.count < 256
+    simulate(mut book,mut r,c,ROPE)
+    assert has(r.events, CAST)
+    assert r.hook >= 0
+    let pumped = false
+    for i in 0..140 {
+        let before = r.vx
+        let input = if r.radius > -0.14 && !pumped { 3i32 } else { 1i32 }
+        simulate(mut book,mut r,c,input)
+        if has(r.events,PUMP) {
+            assert r.vx > before
+            pumped = true
+        }
+        let dx = r.x - r.pivotX
+        let dy = r.y - SHOULDER - r.pivotY
+        assert abs(norm(dx,dy) - r.length) < 0.0001
+        assert abs(r.vx*dx + (r.vy-r.pivotSpeed)*dy) < 0.0001
+        if r.ideal != 0 { break }
+    }
+    assert pumped
+    simulate(mut book,mut r,c,0)
+    assert has(r.events, SWEET)
+    assert r.hook == -1
+    assert r.chain == 1
+    assert r.vx > 550.0 && r.vy < 0.0
+}
+
+test "reel shortens the line and the spring restores on catch" {
+    let c = Course {}
+    let book = Ledger { served: 1, tools: 1 }
+    let r = Flight {}
+    assert start(book,mut r,mut c,0,0,0) == 1
+    simulate(mut book,mut r,c,KICK)
+    assert r.vy < 0.0 && r.ground == -1
+    simulate(mut book,mut r,c,0)
+    simulate(mut book,mut r,c,KICK)
+    assert has(r.events,SPRING) && r.spring == 0
+    simulate(mut book,mut r,c,ROPE | REEL)
+    assert r.hook >= 0 && r.length < r.original && r.spring == 1
+}
+
+test "a service line pays out and offers a lift to riders" {
+    let c = Course {}
+    let book = Ledger { served: 1, tools: 1 }
+    let r = Flight {}
+    assert service(mut book,20.0) == 1
+    assert start(book,mut r,mut c,0,0,0) == 1
+    simulate(mut book,mut r,c,REEL)
+    assert has(r.events,RIDE)
+    assert r.ride == 1
+    for i in 0..50 { simulate(mut book,mut r,c,0) }
+    assert r.x > 100.0
+    assert abs(r.y - cable(book.line[0],r.x) - 24.0) < 0.01
+    simulate(mut book,mut r,c,KICK)
+    assert r.ride == 0 && r.vy < -400.0
+}
+
+test "rescue needs all spools and a swing on each half" {
+    let c = Course {}
+    let book = Ledger { served: 127 }
+    let r = Flight {}
+    assert start(book,mut r,mut c,7,0,0) == 0
+    for i in 0..7 { assert weave(mut book,i.to_i32()) == 1 }
+    assert start(book,mut r,mut c,7,0,0) == 1
+    assert c.spans == 14 && c.count < 256
+    r.status = 1
+    r.x = SPAN + 10.0
+    arrival(mut book,mut r)
+    assert r.falls == 1 && r.checkpoint == 0
+    assert has(r.events,FRAY)
+    assert stamp_reply(mut book) == 0
+    assert start(book,mut r,mut c,0,1,0) == 0
+}
+
+test "unavailable routes and invalid resume requests fail closed" {
+    let c = Course {}
+    let book = Ledger {}
+    let r = Flight {}
+    assert start(book,mut r,mut c,-1,0,0) == 0
+    assert start(book,mut r,mut c,8,0,0) == 0
+    assert start(book,mut r,mut c,1,0,0) == 0
+    assert start(book,mut r,mut c,0,0,0) == 1
+    assert resume(book,mut r,c,c.spans) == 0
+    assert resume(book,mut r,c,2) == 1
+    assert abs(r.x - 2.0*SPAN) < 0.1
+}

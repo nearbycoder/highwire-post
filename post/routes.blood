@@ -1,0 +1,307 @@
+namespace post
+
+// Every crossing is composed like a phrase. First, the four everyday
+// brass anchors. Each stretch then gets its own quicker upper line,
+// railway, roof, wind pocket or lift. x is measured from the relay post.
+// In item coordinates y is absolute, including the valley's 8% grade.
+pub const RING: i32 = 1
+pub const HIGH: i32 = 2
+pub const ROOF: i32 = 3
+pub const RAIL: i32 = 4
+pub const GUST: i32 = 5
+pub const MARK: i32 = 6
+pub const STATION: i32 = 7
+pub const ELEVATOR: i32 = 8
+pub const CHIME: i32 = 9
+pub const FINISH: i32 = 10
+pub const WANDER: i32 = 11
+pub const THREAD: i32 = 12
+
+priv const SCHOOL: i32 = 0
+priv const STAIR: i32 = 1
+priv const MILL: i32 = 2
+priv const BLOOM: i32 = 3
+priv const EAVES: i32 = 4
+priv const TRESTLE: i32 = 5
+priv const STEEPLE: i32 = 6
+priv const FROST: i32 = 7
+priv const LANTERN: i32 = 8
+priv const SQUALL: i32 = 9
+priv const OUTLET: i32 = 10
+priv const DEEP: i32 = 11
+
+// A hand-set route score. The first SPANS[route] entries are used.
+priv const SCORE: [[i32; 9]; 8] = [
+    [SCHOOL, STAIR, EAVES, BLOOM, 0, 0, 0, 0, 0],
+    [EAVES, MILL, TRESTLE, MILL, STAIR, STEEPLE, 0, 0, 0],
+    [BLOOM, STAIR, BLOOM, EAVES, OUTLET, BLOOM, 0, 0, 0],
+    [TRESTLE, STEEPLE, EAVES, DEEP, MILL, STEEPLE, TRESTLE, 0, 0],
+    [STAIR, FROST, OUTLET, FROST, DEEP, BLOOM, FROST, 0, 0],
+    [LANTERN, MILL, STEEPLE, LANTERN, FROST, TRESTLE, SQUALL, LANTERN, 0],
+    [OUTLET, SQUALL, TRESTLE, DEEP, SQUALL, LANTERN, OUTLET, DEEP, SQUALL],
+    [DEEP, DEEP, DEEP, DEEP, DEEP, DEEP, DEEP, 0, 0]
+]
+
+priv fn add(mut c: Course, piece: Item) {
+    c.pieces[c.count.to_u64()] = piece
+    c.count += 1
+}
+
+priv fn ring(mut c: Course, x: f64, y: f64, kind: i32) {
+    add(mut c, Item { x, y: baseline(x) + y, kind })
+}
+
+priv fn floor_at(mut c: Course, kind: i32, x: f64, y: f64, width: f64, slope: f64) {
+    add(mut c, Item { x, y: baseline(x) + y, width, rise: slope + baseline(width), kind })
+}
+
+priv fn breeze(mut c: Course, x: f64, wide: f64, horizontal: f64, vertical: f64) {
+    add(mut c, Item { x, y: baseline(x), width: wide, rise: vertical, value: horizontal, kind: GUST })
+}
+
+priv fn regular(mut c: Course, x: f64, a: f64, b: f64, d: f64, e: f64) {
+    ring(mut c, x + 250.0, a, RING)
+    ring(mut c, x + 785.0, b, RING)
+    ring(mut c, x + 1350.0, d, RING)
+    ring(mut c, x + 1930.0, e, RING)
+}
+
+priv fn fork(mut c: Course, x: f64, height: f64) {
+    ring(mut c, x + 565.0, height + 52.0, HIGH)
+    ring(mut c, x + 1160.0, height, HIGH)
+    ring(mut c, x + 1775.0, height + 44.0, HIGH)
+}
+
+priv fn compose(mut c: Course, m: i32, x: f64, drift: f64) {
+    match m {
+        0 => {
+            regular(mut c, x, -213.0, -196.0, -170.0, -185.0)
+            floor_at(mut c, RAIL, x + 115.0, 128.0, 1200.0, 22.0)
+            floor_at(mut c, ROOF, x + 1280.0, 150.0, 430.0, 2.0)
+            floor_at(mut c, RAIL, x + 1630.0, 160.0, 680.0, -12.0)
+        },
+        1 => {
+            regular(mut c, x, -172.0, -212.0, -234.0, -158.0)
+            fork(mut c, x, -420.0)
+            floor_at(mut c, RAIL, x - 50.0, 152.0, 935.0, -46.0)
+            floor_at(mut c, ROOF, x + 940.0, 106.0, 358.0, -2.0)
+            floor_at(mut c, RAIL, x + 1320.0, 122.0, 990.0, 30.0)
+        },
+        2 => {
+            ring(mut c, x + 255.0, -160.0, RING)
+            ring(mut c, x + 740.0, -208.0, WANDER)
+            ring(mut c, x + 1290.0, -241.0, WANDER)
+            ring(mut c, x + 1870.0, -139.0, RING)
+            fork(mut c, x, -455.0)
+            floor_at(mut c, ROOF, x + 90.0, 110.0, 378.0, 10.0)
+            floor_at(mut c, RAIL, x + 520.0, 143.0, 860.0, 42.0)
+            floor_at(mut c, RAIL, x + 1740.0, 149.0, 528.0, -6.0)
+            breeze(mut c, x + 1255.0, 420.0, 20.0, -870.0)
+        },
+        3 => {
+            regular(mut c, x, -160.0, -244.0, -213.0, -152.0)
+            fork(mut c, x, -466.0)
+            breeze(mut c, x + 270.0, 430.0, 115.0, -1000.0)
+            floor_at(mut c, ROOF, x + 210.0, 98.0, 294.0, 7.0)
+            floor_at(mut c, RAIL, x + 655.0, 165.0, 1100.0, -60.0)
+            floor_at(mut c, ROOF, x + 1780.0, 148.0, 452.0, -10.0)
+        },
+        4 => {
+            regular(mut c, x, -132.0, -156.0, -230.0, -167.0)
+            ring(mut c, x + 895.0, -374.0, HIGH)
+            ring(mut c, x + 1570.0, -426.0, HIGH)
+            floor_at(mut c, ROOF, x + 95.0, 112.0, 590.0, 15.0)
+            floor_at(mut c, ROOF, x + 805.0, 144.0, 366.0, 11.0)
+            floor_at(mut c, RAIL, x + 1195.0, 164.0, 650.0, -42.0)
+            floor_at(mut c, ROOF, x + 1890.0, 137.0, 350.0, 0.0)
+        },
+        5 => {
+            regular(mut c, x, -134.0, -178.0, -140.0, -212.0)
+            ring(mut c, x + 492.0, -376.0, HIGH)
+            ring(mut c, x + 1150.0, -442.0, WANDER)
+            ring(mut c, x + 1800.0, -405.0, HIGH)
+            floor_at(mut c, RAIL, x + 10.0, 137.0, 1040.0, 34.0)
+            floor_at(mut c, RAIL, x + 1320.0, 80.0, 930.0, -103.0)
+            breeze(mut c, x + 915.0, 440.0, 215.0, -345.0)
+        },
+        6 => {
+            regular(mut c, x, -191.0, -215.0, -275.0, -180.0)
+            fork(mut c, x, -518.0)
+            floor_at(mut c, RAIL, x + 175.0, 156.0, 640.0, -51.0)
+            floor_at(mut c, ROOF, x + 1200.0, -34.0, 235.0, 0.0)
+            floor_at(mut c, RAIL, x + 1700.0, 142.0, 535.0, 30.0)
+            breeze(mut c, x + 585.0, 530.0, -112.0, -853.0)
+        },
+        7 => {
+            regular(mut c, x, -214.0, -156.0, -162.0, -180.0)
+            fork(mut c, x, -425.0)
+            breeze(mut c, x, 780.0, -330.0, 28.0)
+            breeze(mut c, x + 1140.0, 990.0, 265.0, -165.0)
+            floor_at(mut c, RAIL, x + 130.0, 113.0, 1210.0, 61.0)
+            floor_at(mut c, RAIL, x + 1650.0, 154.0, 580.0, -2.0)
+        },
+        8 => {
+            ring(mut c, x + 215.0, -183.0, WANDER)
+            ring(mut c, x + 718.0, -145.0, RING)
+            ring(mut c, x + 1320.0, -181.0, WANDER)
+            ring(mut c, x + 1910.0, -178.0, RING)
+            ring(mut c, x + 530.0, -390.0, HIGH)
+            ring(mut c, x + 1190.0, -456.0, HIGH)
+            ring(mut c, x + 1840.0, -444.0, WANDER)
+            floor_at(mut c, ROOF, x + 270.0, 146.0, 283.0, -11.0)
+            floor_at(mut c, RAIL, x + 684.0, 138.0, 906.0, -20.0)
+            floor_at(mut c, ROOF, x + 1980.0, 116.0, 362.0, 1.0)
+        },
+        9 => {
+            ring(mut c, x + 295.0, -152.0, RING)
+            ring(mut c, x + 805.0, -220.0, WANDER)
+            ring(mut c, x + 1430.0, -132.0, RING)
+            ring(mut c, x + 1980.0, -158.0, WANDER)
+            fork(mut c, x, -436.0)
+            breeze(mut c, x + 345.0, 470.0, -252.0, -938.0)
+            breeze(mut c, x + 1260.0, 590.0, 311.0, 282.0)
+            floor_at(mut c, RAIL, x + 140.0, 147.0, 590.0, 4.0)
+            floor_at(mut c, RAIL, x + 1350.0, 137.0, 770.0, 15.0)
+        },
+        10 => {
+            regular(mut c, x, -185.0, -250.0, -204.0, -147.0)
+            fork(mut c, x, -490.0)
+            breeze(mut c, x + 120.0, 550.0, 123.0, -1135.0)
+            breeze(mut c, x + 990.0, 880.0, 250.0, 85.0)
+            floor_at(mut c, RAIL, x, 140.0, 566.0, -4.0)
+            floor_at(mut c, ROOF, x + 820.0, 92.0, 260.0, 30.0)
+            floor_at(mut c, RAIL, x + 1630.0, 184.0, 660.0, -122.0)
+        },
+        _ => {
+            ring(mut c, x + 241.0, -159.0 + drift, RING)
+            ring(mut c, x + 727.0, -202.0, WANDER)
+            ring(mut c, x + 1290.0, -150.0 + drift, RING)
+            ring(mut c, x + 1865.0, -165.0, WANDER)
+            fork(mut c, x, -428.0 + drift)
+            floor_at(mut c, RAIL, x + 212.0, 137.0, 550.0, 35.0)
+            floor_at(mut c, RAIL, x + 1655.0, 154.0, 506.0, -21.0)
+            breeze(mut c, x + 730.0, 500.0, 155.0, -595.0)
+        },
+    }
+}
+
+// Each service path has a mast at either end of every span. A high
+// approach raises the downstream mast, even on later journeys.
+priv fn mast(mask: i32, index: i32) -> f64 {
+    if index > 0 && has(mask, bit(index-1)) { -318.0 } else { -132.0 }
+}
+
+priv fn cable(mask: i32, x: f64) -> f64 {
+    let i = zone(x)
+    let t = x/SPAN - i.to_f64()
+    let h = mast(mask, i)
+    baseline(x) + h + (mast(mask, i+1)-h)*t + 192.0*t*(1.0-t)
+}
+
+@export("hp_wire")
+pub fn wire(book: Ledger, id: i32, x: f64) -> f64 {
+    if !valid(id) || !(x >= 0.0 && x <= 10.0*SPAN) { return 0.0 }
+    cable(book.line[id.to_u64()], x)
+}
+
+// A simple periodic, smooth triangle wave. The renderer uses the very
+// same function as the constraint solver for travelling anchor positions.
+priv fn wave(time: f64) -> f64 {
+    let u = time - std.f64.floor(time)
+    let t = abs(u - 0.5) * 2.0
+    t*t*(6.0 - 4.0*t) - 1.0
+}
+
+priv fn offset(p: Item, time: f64) -> f64 {
+    if p.kind == WANDER { wave(time * 0.37 + p.x * 0.00091)*46.0 }
+    else if p.kind == THREAD { wave(time * 0.29 + p.x * 0.00071)*26.0 }
+    else { 0.0 }
+}
+
+@export("hp_height")
+pub fn anchor_height(p: Item, time: f64) -> f64 { height(p, time) }
+
+priv fn height(p: Item, time: f64) -> f64 { p.y + offset(p, time) }
+
+priv fn sea(mut c: Course, source: i32, mask: i32, x: f64, phase: i32) {
+    let count = SPANS[source.to_u64()]
+    // Take four samples from this line's entire recorded mast profile.
+    for k in 0..4 {
+        let ix = 1 + (count - 1)*(phase*4 + k.to_i32())/7
+        let lift = if has(mask, bit(ix-1)) { -65.0 } else { 0.0 }
+        let wiggle = ((k.to_i32() * 5 + source) % 3 - 1).to_f64()*36.0
+        let at = x + 238.0 + k.to_f64()*556.0 + wiggle
+        let h = -151.0 - (source%3).to_f64()*14.0 + lift
+        add(mut c, Item { x: at, y: baseline(at) + h, kind: THREAD, key: source })
+    }
+    if phase == 1 {
+        ring(mut c, x + 814.0, -377.0, HIGH)
+        ring(mut c, x + 1525.0, -433.0, HIGH)
+        floor_at(mut c, RAIL, x + 750.0, 110.0, 703.0, -102.0)
+    } else {
+        fork(mut c, x, -418.0 - 8.0*tally(mask).to_f64())
+    }
+    let wind = if (source+phase)%2 == 0 { 230.0 } else { -180.0 }
+    breeze(mut c, x + 520.0, 552.0, wind, -650.0)
+    breeze(mut c, x + 1420.0, 440.0, -wind, 138.0)
+    floor_at(mut c, RAIL, x + 80.0, 135.0, 480.0, 20.0)
+    floor_at(mut c, RAIL, x + 1610.0, 135.0, 622.0, -62.0)
+}
+
+priv fn make_course(mut c: Course, book: Ledger, id: i32, express: i32) {
+    let i = id.to_u64()
+    let n = SPANS[i]
+    c.count = 0
+    c.spans = n
+    floor_at(mut c, ROOF, -780.0, 62.4, 885.0, -70.8)
+    for k in 0..n.to_u64() {
+        let index = k.to_i32()
+        let x = k.to_f64() * SPAN
+        let m = if id == 7 { DEEP } else { SCORE[i][k] }
+        let source = if id == 7 { book.weave[k/2] } else { id }
+        add(mut c, Item { x, y: baseline(x), kind: STATION, key: index, value: source.to_f64() })
+        if id == 7 {
+            sea(mut c, source, book.line[source.to_u64()], x, index%2)
+        } else {
+            compose(mut c, m, x, (index%3).to_f64()*21.0 - 40.0)
+        }
+        // Powered switches on the main, lower line. The right-hand arm
+        // receives power from the same number of completed trips.
+        let feeders = if id == 0 { book.trips[0] } else { book.fares }
+        if m != SCHOOL && feeders >= 1 {
+            let at = if m == TRESTLE { x + 900.0 } else { x + 422.0 }
+            add(mut c, Item { x: at, y: baseline(at) + 124.0, kind: ELEVATOR, key: index })
+        }
+        let chime_x = x + (if m == SCHOOL { 710.0 } else { 1392.0 })
+        let h = if m == SCHOOL { -8.0 } else if m == TRESTLE { 30.0 } else { -170.0 }
+        add(mut c, Item { x: chime_x, y: baseline(chime_x) + h, kind: CHIME, key: index })
+        if index == 0 || index == n/2 || index == n-1 {
+            let mark = if index == 0 { 0 } else if index == n-1 { 2 } else { 1 }
+            let loc = if mark == 0 { 510.0 } else if mark == 1 { 915.0 } else { 1645.0 }
+            let y = if id == 0 && mark == 0 { 26.0 } else if mark == 0 { -99.0 }
+                else if mark == 1 { 67.0 } else { -218.0 }
+            let at = x + loc
+            add(mut c, Item { x: at, y: baseline(at) + y, kind: MARK, key: mark })
+        }
+        if express == 1 {
+            // Express dispatch sends the lower lines underneath a headwind.
+            breeze(mut c, x + 1550.0, 525.0, -245.0, 16.0)
+        }
+    }
+    let end = n.to_f64() * SPAN
+    floor_at(mut c, ROOF, end - 209.0, 152.0, 1350.0, -108.0)
+    add(mut c, Item { x: end, y: baseline(end) + 137.0, kind: FINISH })
+}
+
+@export("hp_start")
+pub fn start(book: Ledger, mut r: Flight, mut c: Course, id: i32, express: i32, assist: i32) -> i32 {
+    if !open_route(book, id) || (id == 7 && book.spools != 7) { return 0 }
+    if express != 0 && (book.ending == 0 || express != 1) { return 0 }
+    if assist < 0 || assist > 2 { return 0 }
+    make_course(mut c, book, id, express)
+    r = Flight {
+        route: id, express, assist, finish: SPANS[id.to_u64()].to_f64() * SPAN,
+        par: deadline(id, express), ground: 0, spring: book.tools & 1, next: 2,
+    }
+    1
+}

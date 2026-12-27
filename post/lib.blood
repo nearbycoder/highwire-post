@@ -1,0 +1,50 @@
+namespace post
+
+// All coordinates are in world pixels. +x goes downhill and +y points down.
+// The host owns three disjoint buffers, described by layout.blood.
+// This module is also exercised without a browser by native Blood tests.
+pub const DT: f64 = 0.008333333333333333
+pub const SPAN: f64 = 2240.0
+pub const GRAVITY: f64 = 1190.0
+pub const ROPE: i32 = 1
+pub const KICK: i32 = 2
+pub const REEL: i32 = 4
+
+// One-tick notifications. Several can occur together on one step.
+pub const CAST: i32 = 1
+pub const DROP: i32 = 2
+pub const SWEET: i32 = 4
+pub const BOOST: i32 = 8
+pub const PUMP: i32 = 16
+pub const LAND: i32 = 32
+pub const GRIND: i32 = 64
+pub const LIFT: i32 = 128
+pub const PICK: i32 = 256
+pub const CHECK: i32 = 512
+pub const MISS: i32 = 1024
+pub const RIDE: i32 = 2048
+pub const STRAND: i32 = 4096
+pub const DELIVER: i32 = 8192
+pub const BELL: i32 = 16384
+pub const SPRING: i32 = 32768
+pub const FRAY: i32 = 65536
+
+priv fn norm(x: f64, y: f64) -> f64 { std.f64.sqrt(x*x + y*y) }
+priv fn abs(x: f64) -> f64 { if x < 0.0 { -x } else { x } }
+priv fn clamp(x: f64, lo: f64, hi: f64) -> f64 { std.num.clamp(x, lo, hi) }
+priv fn bit(i: i32) -> i32 { 1i32 << i }
+priv fn has(mask: i32, flag: i32) -> bool { (mask & flag) != 0 }
+
+priv fn tally(mask: i32) -> i32 {
+    let n: i32 = 0
+    let v = mask
+    while v > 0 {
+        n += v & 1
+        v = v >> 1
+    }
+    n
+}
+
+priv fn baseline(x: f64) -> f64 { x * 0.080 }
+priv fn zone(x: f64) -> i32 { std.num.max(0, (x / SPAN).to_i32()) }
+
