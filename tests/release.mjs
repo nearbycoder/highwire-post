@@ -13,7 +13,8 @@ assert.ok(root.endsWith('/highwire-post/'))
 // Pages identifies MP3 files as audio/mp3. The local server uses audio/mpeg.
 // Require a known MIME type as well as byte-for-byte equality for both.
 const types={html:['text/html'],js:['text/javascript','application/javascript'],css:['text/css'],wasm:['application/wasm'],
-  webp:['image/webp'],mp3:['audio/mpeg','audio/mp3'],mp4:['video/mp4'],vtt:['text/vtt'],svg:['image/svg+xml'],woff2:['font/woff2']}
+  webp:['image/webp'],mp3:['audio/mpeg','audio/mp3'],mp4:['video/mp4'],vtt:['text/vtt'],svg:['image/svg+xml'],woff2:['font/woff2'],
+  png:['image/png'],webmanifest:['application/manifest+json']}
 const files=readdirSync(dir,{withFileTypes:true,recursive:true}).filter(item=>item.isFile()&&!item.name.startsWith('.'))
 const base=decodeURIComponent(dir.pathname)
 const get=(path,params={})=>fetch(new URL(path,root),{signal:AbortSignal.timeout(45000),...params})
