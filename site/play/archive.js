@@ -16,7 +16,7 @@ const riding=['time','penalty','railTime','rideTime','onWire','speedPeak','falls
 const small=['path','pickups','bells','saved']
 const fields=layout.Ledger.fields.map(f=>f[0])
 const max={best:86400,express:86400,transit:.999999,line:16383,trips:999999,ribbons:7,
-  marks:7,depot:4,seals:7,served:255,stamps:999999,spools:7,tools:63,fares:9999999,ending:1,
+  marks:7,depot:4,seals:7,rescue:6,served:255,stamps:999999,spools:7,tools:63,fares:9999999,ending:1,
   gold:255,favors:255}
 export const count=n=>{let bits=0;for(;n;n>>>=1) bits+=n&1;return bits}
 export const dyeSteps=[0,1,3,5,8,Infinity]
@@ -39,6 +39,7 @@ function restoreLedger(sim,data) {
     }
   }
   b.ending=+(!!b.ending && b.served===255)
+  if(b.served!==255)b.rescue.fill(0)
   b.favors&=b.served
   b.gold&=b.ending?b.served:0
   b.tools=b.served?b.tools|1:0
@@ -46,6 +47,7 @@ function restoreLedger(sim,data) {
     const id=data.weave?.[i]
     if(!Number.isInteger(id)||id<0||id>6||!sim.weave(id))break
   }
+  if(b.served===255&&new Set(b.rescue).size!==7&&b.spools===7)b.rescue.set(b.weave)
 }
 
 function restoreSettings(s,data,b,airmail) {
@@ -85,8 +87,10 @@ export class Archive {
     this.epilogue=""
     this.arrivals=0
     this.corrupt=false
+    this.moved=false
     let raw
     try{raw=store().getItem(key)}catch{this.available=false}
+    this.saved=raw??null
     if(raw)try{
       const save=JSON.parse(raw)
       if(save.version!==1||!save.book)throw Error('Unknown edition')
@@ -100,15 +104,27 @@ export class Archive {
     } catch {this.corrupt=true}
     this.flush()
   }
+  // A second tab starts from the same book and can finish a delivery
+  // while the original tab is asleep. Compare before writing, including
+  // on pagehide, since a queued storage event may arrive after focus.
+  changed(){
+    try{
+      if((this.store().getItem(key)??null)!==this.saved)this.moved=true
+    }catch{}
+    return this.moved
+  }
   flush(){
+    if(this.changed())return
     const book={}
     for(const k of fields) {
       const v=this.sim.book[k]
       book[k]=typeof v==='number'?v:[...v]
     }
     try{
-      this.store().setItem(key,JSON.stringify({version:1,book,options:this.settings,at:Date.now(),airmail:this.airmail,
-          pending:this.pending,selection:this.selection,epilogue:this.epilogue}))
+      const next=JSON.stringify({version:1,book,options:this.settings,at:Date.now(),airmail:this.airmail,
+          pending:this.pending,selection:this.selection,epilogue:this.epilogue})
+      this.store().setItem(key,next)
+      this.saved=next
       this.available=true
     }catch{this.available=false}
   }
@@ -146,7 +162,7 @@ export class Archive {
   }
   record(path) {
     const r=this.sim.run
-    if(!r.record||!path?.length||path.length>14402)return
+    if(!r.record||!path?.length||path.length>14402||this.changed())return
     try{this.store().setItem(this.ghostKey(),JSON.stringify({best:r.time+r.penalty,path}))}catch{}
   }
 }

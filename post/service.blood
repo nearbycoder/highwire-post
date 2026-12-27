@@ -39,7 +39,7 @@ priv fn deposit(mut book: Ledger, n: i32) {
 }
 
 // Each time a carriage gets to the next town, its fare pays postage.
-// The first arrival powers that line's lifts. Suspend/resume is capped.
+// The first arrival powers lifts on later runs. Suspend/resume is capped.
 priv fn schedule(book: Ledger, id: i32) -> f64 {
     let t = 19.0 + id.to_f64() * 2.0
     if book.depot[id.to_u64()] == 4 { t *= 0.8 }
@@ -138,6 +138,9 @@ priv fn settle(mut book: Ledger, mut r: Flight) {
         r.first = 1
         r.paid += 9
         book.line[i] = r.path
+        // The first dispatch is the postmarked route. Keep that order
+        // even if the courier later experiments with other crossings.
+        if r.route == 7 { book.rescue = book.weave }
         book.served = book.served | bit(r.route)
         book.tools = book.tools | 1
     }

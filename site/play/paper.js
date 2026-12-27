@@ -3,6 +3,7 @@ import {routes,notes,kit,jobs,office,clock,two,number,target,assistNames,assistN
 import {voices} from './captions.js'
 import {count,dyeSteps} from './archive.js'
 import {silks} from './courier.js'
+import {threads} from './postcard.js'
 
 const action=(doit,label,pic='',style='',focus=false,disabled=false)=>`<button class="cta ${style}" data-do="${doit}"${focus?' autofocus':''}${disabled?' disabled':''}>${pic?icon(pic,pic==='play'):''}${label}</button>`
 const tiny=(doit,pic,label='')=>`<button class="tiny" data-do="${doit}">${icon(pic)}${label}</button>`
@@ -351,7 +352,6 @@ function delivery(h) {
   </div>`
 }
 
-const threads=['#b42b19','#156d78','#b26911','#8e3450','#367e66','#524388','#21527c']
 function pattern(id,b) {
   const n=routes[id].count
   const points=Array.from({length:n+1},(_,i)=>[i/n*94+3,i&&has(b.line[id],i-1)?4:21])
@@ -404,7 +404,7 @@ function reply() {
 }
 function homecoming(h) {
   return `<div class="homecoming">
-    <div class="home-pic"><span class="label">Highwater · First post home</span></div>
+    <div class="home-pic" role="img" aria-label="Pip hands a letter to a smiling Ruth outside the lamp shop in Highwater."><span class="label">Highwater · First post home</span></div>
     <div class="paper letter note">
       <div class="note-title"><div>${kicker('For Nell · by return')}<h1>Dear Nell,</h1></div>
         <button class="bathysphere" aria-pressed="${!!h.lamp}" aria-label="Light Ruth’s little yellow bathysphere" data-do="lamp" title="A doodle in the margin">
@@ -431,7 +431,7 @@ function credits(h) {
       <h2 class="subheading">Express service</h2>
       <p>24 optional contracts are ready. Beat the clock, ring the night bells and take the high road to fit out every depot.</p>
     </div>
-    <div class="sheet-foot">${tiny('atlas','map','Route atlas')}${action('openExpress','Open Express','flag','',true)}</div>
+    <div class="sheet-foot">${tiny('atlas','map','Route atlas')}${tiny('postcard','stamp','Postcard')}${action('openExpress','Open Express','flag','',true)}</div>
   </div>`
 }
 function album(h) {
@@ -452,14 +452,40 @@ function album(h) {
         <div class="nell"></div><div class="entry-text">${post}</div>
         <div class="stamp-book">${routes.map((_,i)=>`<span class="${has(b.served,i)?'posted':''}">${stamp(i)}</span>`).join('')}</div>
         <div class="sheet-foot">${action('back','Back','prev','navy',true)}
-          ${b.ending?tiny('replayCredits','star','Credits'):voice('rule','First rule')}
+          ${b.ending?tiny('postcard','stamp','Postcard')+tiny('replayCredits','star','Credits'):voice('rule','First rule')}
         </div>
       </div>
     </div>
   </div>`
 }
 
-export const screens={title,ledger,atlas,express,kit:inventory,depot:depots,settings:options,pause,manual,
+function postcard(){
+  return `<div class="card-press">
+    <div class="page-top">
+      <div class="back">${round('back','prev','Back')}<h1>A card from Highwater</h1></div>
+    </div>
+    <canvas id="souvenir" width="1680" height="1050" role="img" aria-label="Printing a card from Highwater"></canvas>
+    <div class="press-foot">
+      <p role="status" class="postcard-status">Mixing the postmaster’s ink…</p>
+      ${action('postmark','Stamp the card','stamp','gold',false,true)}
+      <a class="cta gold" download="highwire-post.png" hidden>${icon('down')} Save PNG</a>
+    </div>
+    <details><summary>Read the card</summary>
+      <p>Dear Pip,</p><p>The new office opens at six. At half past, the tide moves the front step. Thank you for bringing us the post.</p><p>Nell &amp; Ruth</p>
+    </details>
+  </div>`
+}
+
+function moved(){
+  return `<div class="sheet letter paper pause-sheet">
+    ${kicker('Mountain post · Forwarded')}
+    <div class="sheet-heading"><h1>The postbook changed</h1>${stamp(0)}</div>
+    <p>Another tab updated your mail. This copy has paused to keep the latest delivery safe.</p>
+    <div class="sheet-foot">${action('reload','Load latest save','repeat','',true)}</div>
+  </div>`
+}
+
+export const screens={title,ledger,atlas,express,postcard,moved,kit:inventory,depot:depots,settings:options,pause,manual,
   delivered:delivery,braid,reply,homecoming,credits,album}
 export function updateFigures(h) {
   const menu=h.menu,b=h.sim.book

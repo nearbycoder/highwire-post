@@ -68,6 +68,7 @@ test('fresh dispatch through the return letter, express reruns and best times', 
     for (let i=1;i<=5;i++) g.fit(i)
   }
   assert.equal(g.book.served, 255)
+  assert.deepEqual([...g.book.rescue],[5,2,3,1,4,6,0])
   assert.equal(g.book.tools, 63)
   assert.ok(g.book.fares > 0)
   assert.ok(g.finish())
@@ -80,6 +81,11 @@ test('fresh dispatch through the return letter, express reruns and best times', 
   }
   assert.deepEqual([...g.book.best],standard)
   assert.ok(g.book.gold)
+  while(g.unwind())continue
+  for(let j=0;j<7;j++)assert.ok(g.weave(j))
+  assert.ok(g.start(7))
+  play(g,pilot)
+  assert.deepEqual([...g.book.rescue],[5,2,3,1,4,6,0])
 })
 
 test('guided one-button play can complete the rescue with no purchases', async () => {
@@ -157,4 +163,41 @@ test('raise local depots and win all 24 express seals through normal controls', 
     spend()
   }
   assert.deepEqual([...g.book.depot],Array(8).fill(4))
+})
+
+test('all town favors, 24 red marks and every regular delivery star are attainable', async()=>{
+  const g=await make()
+  for(let id=0;id<8;id++){
+    if(id===7)for(const n of [0,2,3,4,6,5,1])assert.ok(g.weave(n))
+    assert.ok(g.start(id))
+    play(g,pilot)
+    for(let tool=1;tool<=5;tool++)g.fit(tool)
+  }
+  assert.ok(g.finish())
+  // Drop to the lower rails at Millturn. Vault the first roof gap,
+  // then let gravity do the work and get the 1.2 second grind.
+  g.start(1)
+  play(g,(r,t)=>r.x<1920&&t<820?(t<16?K.ROPE:t===200?K.KICK:0):pilot(r))
+  assert.equal(g.book.favors,255)
+  // The second stamp sits low by design. Release earlier on approach,
+  // let the courier fall a little, then climb to the third stamp.
+  for(let id=0;id<8;id++){
+    g.start(id)
+    const middle=Math.floor(g.course.spans/2)*K.SPAN
+    let castAt=0
+    play(g,(r,t)=>{
+      const low=r.x>middle-500&&r.x<middle+1050
+      const light=id===6&&r.finish-r.x>2050
+      const threshold=low?.055:light?.305:.31
+      if(r.held||r.hook>=0&&(r.radius>threshold||r.vx<0)){
+        castAt=t+(low?26:light?8:id===6?4:0)
+        return 0
+      }
+      if(t<castAt)return 0
+      if(low||light)return K.ROPE
+      return pilot(r)
+    })
+    assert.equal(g.run.pickups,7,`Line ${id+1} marks`)
+    assert.equal(g.run.rank,7,`Line ${id+1} stars`)
+  }
 })

@@ -1,5 +1,6 @@
 import {boot,K} from './sim.js'
-import {Archive,count} from './archive.js'
+import {makeCard} from './postcard.js'
+import {Archive,count,key} from './archive.js'
 import {assistNames,clock,notes,routes,jobs,kit,office,dyes} from './post.js'
 import {Sound} from './sound.js'
 import {voices} from './captions.js'
@@ -29,7 +30,8 @@ class PostOffice {
       this.newScarf=true
       history.replaceState(null,'',location.pathname+location.search)
     }
-    window.addEventListener('storage',()=>{
+    window.addEventListener('storage',event=>{
+      if(!event.key||event.key===key)this.archive.changed()
       if(postmarks()===7 && !this.archive.airmail){
         this.archive.airmail=true
         if(this.page==='kit')this.refresh()
@@ -149,12 +151,15 @@ class PostOffice {
   render(focus='',keep=false) {
     const menu=this.menu
     const position=keep?menu.scrollTop:0
+    this.card?.close()
+    this.card=null
     menu.innerHTML=screens[this.page](this)
     menu.dataset.page=this.page
     document.body.dataset.page=this.page
     if(this.s.captions&&this.menu.querySelector('[data-do^="listen:"]'))this.menu.classList.add('reading')
     updateFigures(this)
     if(this.page==='atlas')moveCars(menu,this.sim,this.s.less)
+    if(this.page==='postcard')this.card=makeCard(this)
     const chosen=focus&&[...menu.querySelectorAll('[data-do]')].find(b=>b.dataset.do===focus&&!b.disabled)
     const preferred=chosen||menu.querySelector('[autofocus]')||menu.querySelector('button:not(:disabled)')
     if(preferred)preferred.focus({preventScroll:true})
@@ -177,7 +182,7 @@ class PostOffice {
     this.sound.pause(name==='pause'||stack.some(s=>s.page==='pause'))
     if(this.scene.hidden)this.sound.score('ink')
     this.archive.selection=this.id
-    if(this.archive.epilogue&&!['homecoming','credits','title'].includes(name))this.archive.epilogue=''
+    if(this.archive.epilogue&&['atlas','express'].includes(name))this.archive.epilogue=''
     this.apply()
     this.render(focus)
     this.announce(this.menu.querySelector('h1')?.textContent||name)
@@ -189,7 +194,7 @@ class PostOffice {
     this.show(name,prior<0?path:path.slice(0,prior))
   }
   back() {
-    if(!this.isReady)return
+    if(!this.isReady||this.page==='moved')return
     if(this.live()){this.pause();return}
     if(this.page==='arrival')return
     this.sound.fx('clip',.35,.9)
@@ -225,11 +230,17 @@ class PostOffice {
   }
   command(cmd,v,source){
     const n=Number(v),s=this.s,b=this.b
+    if(cmd==='reload'){location.reload();return}
     if(cmd==='mute'){this.mute();return}
     if(cmd==='pause'){this.pause();return}
     if(cmd==='full'){this.full();return}
     if(cmd==='back'){this.back();return}
     if(cmd==='listen'){this.speak(v);return}
+    if(cmd==='postmark'){
+      this.sound.fx('seal',.72)
+      this.card?.stamp()
+      return
+    }
     if(cmd==='lamp'){
       this.lamp=!this.lamp
       this.sound.fx('ding',.5,this.lamp?1.35:.9)
@@ -261,6 +272,9 @@ class PostOffice {
       case 'resume':this.unpause();break
       case 'settings': case 'manual': case 'kit':this.visit(cmd);break
       case 'ledger':this.visit('ledger');break
+      case 'postcard':
+        if(b.ending)this.visit('postcard')
+        break
       case 'line':this.id=n;this.atlas();break
       case 'assist':
         s.assist=v===undefined?(s.assist+1)%3:n
@@ -309,8 +323,8 @@ class PostOffice {
       case 'braid':this.id=7;this.show('braid');this.speak('twist');break
       case 'weave':
         if(this.sim.weave(n)){
-          this.archive.flush()
           if(this.archive.pending?.route===7)this.archive.pending=null
+          this.archive.flush()
           this.refresh()
           if(b.spools===7)this.speak('reply')
         }
@@ -413,7 +427,7 @@ class PostOffice {
       this.service(Math.max(0,(Date.now()-this.wasAway)/1000))
       this.wasAway=0
       this.last=performance.now()
-      this.sound.sleep(false)
+      this.sound.sleep(this.archive.moved)
       this.archive.flush()
     }
   }
@@ -450,7 +464,14 @@ class PostOffice {
     const raw=Math.max(0,(now-this.last)/1000)
     this.last=now
     if(this.wasAway)return
+    if(this.archive.moved&&this.page!=='moved'){
+      this.sound.hush()
+      this.sound.sleep(true)
+      this.show('moved')
+      $('#toast').hidden=true
+    }
     this.input.poll(now)
+    if(this.page==='moved')return
     this.sound.tick(raw)
     this.lastService+=raw
     if(this.lastService>.25){this.service(this.lastService);this.lastService=0}

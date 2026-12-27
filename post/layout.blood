@@ -15,6 +15,7 @@ pub struct Ledger {
     depot: [i32; 8] = [0; 8]
     seals: [i32; 8] = [0; 8]
     weave: [i32; 7] = [0; 7]
+    rescue: [i32; 7] = [0; 7]
     served: i32 = 0
     spools: i32 = 0
     stamps: i32 = 0

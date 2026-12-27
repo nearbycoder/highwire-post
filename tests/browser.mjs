@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {session,start,act,ledger,screen,shot,padPress,waitFor} from './browser-lib.mjs'
 
-const {root,newPage,close}=await session()
+const {root,newPage,browser,errors,close}=await session()
 const url=root+'play/'
 const check=async(p,name)=>assert.equal(await screen(p),name)
 const shown=async(p,key)=>assert.ok(await p.locator(key).first().isVisible(),key)
@@ -190,8 +190,42 @@ async function sizes(){
   await p.close()
   console.log('Blocked storage and all '+views.length+' viewports passed')
 }
+async function tabs(){
+  const context=await browser.newContext({viewport:{width:320,height:568}})
+  context.on('page',p=>p.on('pageerror',e=>errors.push(String(e))))
+  const p=await context.newPage()
+  await start(p,url)
+  await act(p,'continue')
+  await waitFor(p,'flight')
+  await p.keyboard.down('Space')
+  await p.waitForTimeout(600)
+  await p.keyboard.up('Space')
+  await act(p,'pause')
+  const pending=(await ledger(p)).pending
+  const next=await context.newPage()
+  await start(next,url)
+  await act(next,'settings')
+  await act(next,'assist:1')
+  await p.bringToFront()
+  await waitFor(p,'moved')
+  await shotAfter(p,'forwarded')
+  await inside(p,'[data-do=reload]')
+  await p.keyboard.press('Escape')
+  await check(p,'moved')
+  await p.keyboard.press('Enter')
+  await waitFor(p,'title')
+  const book=await ledger(p)
+  assert.equal(book.options.assist,1)
+  assert.deepEqual(book.pending,pending)
+  await act(p,'continue')
+  await waitFor(p,'flight')
+  await next.bringToFront()
+  await waitFor(next,'moved')
+  await context.close()
+  console.log('Two tabs protected the latest mail, settings and relay in both directions')
+}
 try {
-  const checks={keys,mouse,touch,pad,sizes}
+  const checks={keys,mouse,touch,pad,sizes,tabs}
   for(const [name,run] of Object.entries(checks)) {
     if(!process.argv[2]||process.argv[2]===name)await run()
   }

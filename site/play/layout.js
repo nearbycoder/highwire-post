@@ -1,6 +1,6 @@
 // Generated from post/*.blood by scripts/layout.mjs. Do not edit by hand.
 export const layout = {
-  Ledger: { size: 576, fields: [
+  Ledger: { size: 600, fields: [
     ['best', 'f64', 0, 8],
     ['express', 'f64', 64, 24],
     ['transit', 'f64', 256, 8],
@@ -11,14 +11,15 @@ export const layout = {
     ['depot', 'i32', 448, 8],
     ['seals', 'i32', 480, 8],
     ['weave', 'i32', 512, 7],
-    ['served', 'i32', 540, 1],
-    ['spools', 'i32', 544, 1],
-    ['stamps', 'i32', 548, 1],
-    ['tools', 'i32', 552, 1],
-    ['fares', 'i32', 556, 1],
-    ['ending', 'i32', 560, 1],
-    ['gold', 'i32', 564, 1],
-    ['favors', 'i32', 568, 1]
+    ['rescue', 'i32', 540, 7],
+    ['served', 'i32', 568, 1],
+    ['spools', 'i32', 572, 1],
+    ['stamps', 'i32', 576, 1],
+    ['tools', 'i32', 580, 1],
+    ['fares', 'i32', 584, 1],
+    ['ending', 'i32', 588, 1],
+    ['gold', 'i32', 592, 1],
+    ['favors', 'i32', 596, 1]
   ] },
   Flight: { size: 416, fields: [
     ['x', 'f64', 0, 1],

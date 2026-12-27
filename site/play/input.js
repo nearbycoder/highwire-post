@@ -112,7 +112,7 @@ export class Input {
     })
   }
   elements() {
-    return [...document.querySelectorAll('#menu button:not(:disabled),#menu a[href],#menu input:not(:disabled)')]
+    return [...document.querySelectorAll('#menu button:not(:disabled),#menu a[href],#menu summary,#menu input:not(:disabled)')]
       .filter(e=>e.getClientRects().length)
   }
   focus(el) {

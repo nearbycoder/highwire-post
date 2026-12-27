@@ -53,7 +53,7 @@ export class Sound {
     const set=(node,n)=>node.gain.setTargetAtTime(n,this.ctx.currentTime,.035)
     set(this.master,s.mute?0:.89)
     set(this.buses.music,s.music*.73*(this.spoken?.36:this.paused?.4:1))
-    set(this.buses.fx,s.sound*.74)
+    set(this.buses.fx,s.sound*.72*(this.spoken?.64:1))
     set(this.buses.voice,s.voice*.94)
   }
   async load(name) {
@@ -94,7 +94,7 @@ export class Sound {
     if(!data||name!==this.scoreName)return
     this.silence('music',.82)
     const v=this.source(data,'music',0)
-    v.g.gain.setTargetAtTime(name==='ink'?.77:.63,this.ctx.currentTime,.36)
+    v.g.gain.setTargetAtTime(name==='ink'?.77:name==='ribbon'?.78:.69,this.ctx.currentTime,.36)
     v.src.loop=true
     v.src.start(0)
     this.nodes.set('music',v)
@@ -179,22 +179,22 @@ export class Sound {
   }
   event(flags,r) {
     if(flags&K.CAST) {
-      this.fx('clasp',.53,1.1+Math.random()*.16)
-      this.fx('zip',.25,1.46)
+      this.fx('clasp',.44,1.04+Math.random()*.2)
+      this.fx('zip',.2,1.27+Math.min(.26,r.length/1500))
     }
     if(flags&K.DROP) {
-      this.fx('flick',.43,1.31)
-      this.fx('whoosh',(flags&K.SWEET)?.38:.19,1.18)
+      this.fx('flick',.295,1.17+Math.random()*.24)
+      this.fx('whoosh',(flags&K.SWEET)?.31:.17,1+Math.min(.3,r.vx/2800))
       if(flags&K.SWEET)this.fx('ding',.23,1.35+Math.min(.6,r.chain*.059))
     }
-    if(flags&K.PUMP)this.fx('flutter',.5,1.36)
+    if(flags&K.PUMP)this.fx('flutter',.38,1.27+Math.random()*.21)
     if(flags&K.LAND)this.fx(r.impact>455?'stomp':'shoe',.45,1.06)
     if(flags&K.GRIND)this.fx('grind',.48,.84)
     if(flags&K.BOOST)this.fx('skid',.46,1.43)
     if(flags&K.SPRING)this.fx('wings',.32,1.64)
     if(flags&(K.LIFT|K.RESCUE|K.TURBO))this.fx('gust',.5,1.85)
     if(flags&K.PICK)this.fx('shower',.37,1.35)
-    if(flags&K.BELL)this.fx('arrive',.52,1.21)
+    if(flags&K.BELL)this.fx('arrive',.43,1.21)
     if(flags&K.SKY_HIT)this.fx('ding',.49,.86)
     if(flags&K.STRAND)this.fx('seal',.5,.9)
     if(flags&K.RIDE)this.fx('wire',.46,.82)

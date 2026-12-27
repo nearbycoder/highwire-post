@@ -2,6 +2,7 @@
 // animation clock. Exercise the archive on both sides of every story lock.
 // The separate journey.mjs pilot measures actual elapsed time.
 import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
 import {chromium,firefox,webkit} from 'playwright'
 import {session,start,act,ledger,screen,shot,waitFor} from './browser-lib.mjs'
 import {inspect} from './inspect.mjs'
@@ -122,6 +123,25 @@ try{
   await next('credits')
   await reload('credits')
   await check('credits')
+  await next('postcard')
+  await p.waitForSelector('[data-do=postmark]:enabled')
+  await check('postcard')
+  assert.deepEqual((await ledger(p)).book.rescue,[6,4,2,0,3,1,5])
+  await next('postmark')
+  const save=p.locator('.card-press a[download]')
+  await save.waitFor()
+  await frames(5)
+  await shot(p,'stamped',tag)
+  const pendingFile=p.waitForEvent('download')
+  await save.click()
+  const download=await pendingFile
+  const path=await download.path()
+  const png=await readFile(path)
+  assert.equal(png.subarray(1,4).toString(),'PNG')
+  assert.equal(png.readUInt32BE(16),1680)
+  assert.equal(png.readUInt32BE(20),1050)
+  if(process.env.CAPTURE)await download.saveAs(process.env.CAPTURE+'/'+tag+'/card.png')
+  await next('back')
   await next('openExpress')
   await check('express')
   const b=(await ledger(p)).book
