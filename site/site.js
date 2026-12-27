@@ -42,7 +42,7 @@ $('#prev').onclick=()=>setImage(current-1)
 $('#next').onclick=()=>setImage(current+1)
 const viewer=$('#viewer'),movie=viewer.querySelector('video'),photo=viewer.querySelector('img')
 let openedFilm=false
-function openMedia(video) {
+function openMedia(video,play=true) {
   movie.hidden=!video
   photo.hidden=video
   viewer.querySelector('.transcript').hidden=!video
@@ -57,7 +57,7 @@ function openMedia(video) {
     // Start captioned once, then keep the viewer’s own choice on reopening.
     if(!openedFilm&&movie.textTracks[0])movie.textTracks[0].mode='showing'
     openedFilm=true
-    movie.play().catch(()=>{})
+    if(play)movie.play().catch(()=>{})
   }
 }
 for(const el of all('[data-watch]'))el.onclick=e=>{
@@ -66,7 +66,20 @@ for(const el of all('[data-watch]'))el.onclick=e=>{
 }
 $('#enlarge').onclick=()=>openMedia(false)
 viewer.querySelector('.close').onclick=()=>viewer.close()
-viewer.onclose=()=>movie.pause()
+viewer.onclose=()=>{
+  movie.pause()
+  if(location.hash==='#trailer'){
+    history.replaceState(history.state,'',location.pathname+location.search)
+    $('.hero [data-watch]').focus({preventScroll:true})
+  }
+}
+// A shared trailer link opens the captioned player. The visitor starts
+// playback, so following a link never starts sound unexpectedly.
+function sharedLink(){
+  if(location.hash==='#trailer'&&viewer.showModal&&!viewer.open)openMedia(true,false)
+}
+sharedLink()
+window.addEventListener('hashchange',sharedLink)
 viewer.addEventListener('click',e=>{
   if(e.target!==viewer)return
   const bounds=viewer.getBoundingClientRect()

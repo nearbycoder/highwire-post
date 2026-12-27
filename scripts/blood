@@ -2,7 +2,11 @@
 set -euo pipefail
 base="$(cd "$(dirname "$0")/.." && pwd)"
 compiler="${BLOOD_BIN:-$HOME/.blood/toolchains/v0.0.24/blood}"
-if ! test -x "$compiler"; then compiler="$(command -v blood)"; fi
+if [[ ! -x "$compiler" && -z "${BLOOD_BIN:-}" ]]; then compiler="$(command -v blood || true)"; fi
+if [[ ! -x "$compiler" ]]; then
+    echo 'Blood 0.0.24 was not found. Set BLOOD_BIN to its absolute path.' >&2
+    exit 1
+fi
 case "$("$compiler" --version)" in
     'blood 0.0.24 '*) ;;
     *) echo 'This package needs Blood 0.0.24. Set BLOOD_BIN to its absolute path.' >&2; exit 1 ;;

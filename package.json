@@ -8,10 +8,19 @@
     "build": "scripts/build",
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "qa": "node tests/browser.mjs"
+    "qa": "node tests/browser.mjs",
+    "qa:site": "node tests/site.mjs",
+    "qa:access": "node tests/access.mjs",
+    "qa:trip": "node tests/adventure.mjs",
+    "qa:braids": "node tests/braids.mjs",
+    "qa:journey": "node tests/journey.mjs",
+    "qa:release": "node tests/release.mjs",
+    "film:capture": "node scripts/capture.mjs && node scripts/endcard.mjs",
+    "film:edit": "node scripts/trailer-mix.mjs && node scripts/trailer.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
     "playwright": "1.66.1"
-  }
+  },
+  "license": "MIT"
 }

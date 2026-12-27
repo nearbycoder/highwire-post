@@ -68,6 +68,18 @@ async function player(p,tag) {
   await p.waitForSelector('#viewer[open]',{state:'detached'})
   await p.waitForFunction(()=>document.querySelector('video').paused)
 }
+async function sharedTrailer() {
+  const p=await newPage({viewport:{width:390,height:844}})
+  await p.goto(root+'#trailer')
+  const video=p.locator('#viewer[open] video')
+  await video.waitFor()
+  assert.ok(await video.evaluate(v=>v.paused&&v.textTracks[0]?.mode==='showing'))
+  await p.locator('#viewer .close').click()
+  await p.waitForURL(root)
+  await p.waitForSelector('.hero [data-watch]:focus')
+  await p.close()
+  console.log(engine,'direct trailer link, captions, quiet start and return focus passed')
+}
 async function book(mobile=false,storage=true) {
   const tag=mobile?'phone':'wide'
   const p=await newPage({storage,reducedMotion:'reduce',viewport:mobile?{width:390,height:844}:{width:1366,height:850},
@@ -130,6 +142,7 @@ async function book(mobile=false,storage=true) {
 }
 try{
   await responsive()
+  await sharedTrailer()
   await book()
   await book(true)
   await book(true,false)

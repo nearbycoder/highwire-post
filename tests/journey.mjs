@@ -16,11 +16,9 @@ const read=async(words=12)=>{
   await page.waitForTimeout(ms)
 }
 async function play(id) {
-  const t=Date.now()
   await waitFor(page,'flight')
   await snap(id+'-ready')
   await read(id===0?14:id===7?15:6)
-  const past=await ledger(page)
   const start=Date.now()
   let frames=0,held=false,kick=false,rises=0,failures=0,letGo=0,pumpAt=0,ready=0,nextHold=0
   let lastCue='',shotN=0

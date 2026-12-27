@@ -72,7 +72,7 @@ async function shoot(name,{lead=0,mode='race',length=7,arrival=false,photos=true
   await waitReady()
   const t0=Date.now()
   const log=history[name]=[]
-  let prev='',last='',lastCue='',impact='',fetches=0,deadline=0,photoCount=0
+  let last='',lastCue='',impact='',fetches=0,deadline=0,photoCount=0
   let state=await camera(false)
   if(photos)await shot(name+'-platform')
   for(let j=0;j<fps*105;j++) {
@@ -96,7 +96,7 @@ async function shoot(name,{lead=0,mode='race',length=7,arrival=false,photos=true
     const cover=sec<length||finish
     state=await camera(cover)
     if(state.state!=='flight')break
-    const {event,cue,dial,job,clock}=state
+    const {event,cue,job,clock}=state
     if(cover){
       await writeFile(out+'/'+name+'/'+pad(fetches)+'.jpg',Buffer.from(state.image,'base64'))
       if(cue!==lastCue||event!==impact||job!==last)log.push([fetches,clock,cue,event,job])
