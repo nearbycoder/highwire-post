@@ -20,6 +20,7 @@ priv fn choose(c: Course, r: Flight, high: bool) -> i32 {
         let p = c.pieces[i]
         if p.kind != RING && p.kind != HIGH && p.kind != WANDER && p.kind != THREAD { continue }
         let ahead = p.x - r.x
+        if r.express == 2 && r.assist == 2 && !high && p.kind == HIGH { continue }
         if i.to_i32() == r.last || ahead < -62.0 || ahead > 371.0 { continue }
         let down = r.y - SHOULDER - height(p, r.time)
         if down < 28.0 { continue }
@@ -42,6 +43,7 @@ priv fn choose(c: Course, r: Flight, high: bool) -> i32 {
 
 priv fn latch(mut r: Flight, p: Item) {
     r.hook = r.next
+    r.powered = if p.value > 0.5 { 1 } else { 0 }
     r.ground = -1
     r.ride = 0
     r.grace = 0.0
@@ -94,6 +96,12 @@ priv fn release(mut r: Flight, c: Course, auto: bool) {
         r.vx = std.num.max(215.0, r.vx)
         if auto { r.vy = clamp(r.vy, -335.0, 0.0) }
     }
+    if r.powered == 1 {
+        r.vx = clamp(r.vx+183.0,608.0,984.0)
+        r.vy = std.num.min(-289.0, r.vy)
+        r.events = r.events | TURBO
+        r.powered = 0
+    }
     if r.route == 7 && r.ropeTime >= 0.07 {
         let k = zone(p.x)
         if k == r.secured {
@@ -117,7 +125,7 @@ priv fn swing(book: Ledger, mut r: Flight, c: Course, reel: bool) {
     let gravity_tangent = r.windX*dy - ay*dx
     let v = r.vx*dy - (r.vy - r.pivotSpeed)*dx
     v += (gravity_tangent - 0.048*v)*DT
-    let autoPump = r.assist == 2 && dx > -0.08
+    let autoPump = r.assist == 2 && r.express != 2 && dx > -0.08
     if (r.kickBuffer > 0.0 || autoPump) && r.pumped == 0 && dx > -0.61 && dx < 0.6 && v > 0.0 {
         v += 98.0 + 111.0 * (1.0 - abs(dx))
         r.pumped = 1
@@ -163,7 +171,8 @@ priv fn swing(book: Ledger, mut r: Flight, c: Course, reel: bool) {
     r.ideal = if window(book,r) { 1 } else { 0 }
     r.onWire += DT
     r.ropeTime += DT
-    if (r.assist == 2 && r.ideal == 1 && nx > 0.29) || (ny < 0.292 && nx > 0.0) || r.ropeTime > 3.2 {
+    let cue = if r.express == 2 { 0.061f64 } else { 0.29f64 }
+    if (r.assist == 2 && r.ideal == 1 && nx > cue) || (ny < 0.292 && nx > 0.0) || r.ropeTime > 3.2 {
         release(mut r, c, true)
     }
 }

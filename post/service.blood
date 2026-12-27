@@ -42,6 +42,7 @@ priv fn deposit(mut book: Ledger, n: i32) {
 // The first arrival powers that line's lifts. Suspend/resume is capped.
 priv fn schedule(book: Ledger, id: i32) -> f64 {
     let t = 19.0 + id.to_f64() * 2.0
+    if book.depot[id.to_u64()] == 4 { t *= 0.8 }
     if has(book.tools, 16) { t * 0.65 } else { t }
 }
 
@@ -63,7 +64,7 @@ pub fn service(mut book: Ledger, seconds: f64) -> i32 {
         book.transit[i] = t - n.to_f64()
         if n > 0 {
             book.trips[i] = std.num.min(999999, book.trips[i] + n)
-            fares += n
+            fares += if book.depot[i] >= 1 { 2*n } else { n }
         }
     }
     book.fares = std.num.min(book.fares + fares, 9999999)
@@ -139,15 +140,8 @@ priv fn settle(mut book: Ledger, mut r: Flight) {
     }
     book.marks[i] = book.marks[i] | r.pickups
     book.ribbons[i] = book.ribbons[i] | flags
-    if r.express == 1 {
-        if book.express[i] == 0.0 || total < book.express[i] {
-            book.express[i] = total
-            r.record = 1
-        }
-        if total <= r.par && r.falls == 0 {
-            book.gold = book.gold | bit(r.route)
-            r.paid += 7
-        }
+    if r.express > 0 {
+        judge(mut book,mut r)
     } else if book.best[i] == 0.0 || total < book.best[i] {
         book.best[i] = total
         r.record = 1

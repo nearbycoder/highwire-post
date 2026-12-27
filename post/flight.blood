@@ -136,7 +136,7 @@ priv fn collect(book: Ledger, mut r: Flight, c: Course, reel: bool) {
             r.events = r.events | PICK
         } else if p.kind == CHIME && !has(r.bells,bit(p.key)) && norm(dx,dy) < 86.0 {
             r.bells = r.bells | bit(p.key)
-            r.vx = std.num.min(r.vx + 101.0, 910.0)
+            r.vx = std.num.min(r.vx + (if r.office >= 4 { 249.0 } else { 101.0 }), 960.0)
             r.spring = book.tools & 1
             r.events = r.events | BELL
         } else if p.kind == ELEVATOR && reel && r.ride == 0 && dx < 45.0 && abs(dy) < 125.0 && r.rampX != p.x {
@@ -187,6 +187,15 @@ priv fn arrival(mut book: Ledger, mut r: Flight) {
     let k = zone(r.x)
     let above = r.y - baseline(r.x)
     if above > 311.0 && r.hook < 0 {
+        if r.office >= 3 && r.saved == 0 {
+            r.saved = 1
+            r.vy = -884.0
+            r.vx = std.num.max(435.0, r.vx)
+            r.y = baseline(r.x) + 240.0
+            r.held = 0
+            r.events = r.events | RESCUE
+            return
+        }
         lose(mut r, MISS)
         return
     }
@@ -206,7 +215,8 @@ priv fn arrival(mut book: Ledger, mut r: Flight) {
         r.events = r.events | CHECK
     }
     let mid = k.to_f64()*SPAN + SPAN*0.50
-    if r.prevX < mid && r.x >= mid && above < -52.0 {
+    let cutoff = if r.express == 3 { -95.0f64 } else { -52.0f64 }
+    if r.prevX < mid && r.x >= mid && above < cutoff {
         r.path = r.path | bit(k)
     }
 }
@@ -245,7 +255,7 @@ priv fn simulate(mut book: Ledger, mut r: Flight, c: Course, buttons: i32) {
     }
     if r.hook < 0 {
         if has(pressed, REEL) && !holding && r.ride == 0 { board(book,mut r) }
-        r.next = choose(c, r, reel)
+        r.next = choose(c, r, reel || (r.express == 3 && r.assist == 2))
         if holding && r.held == 0 && r.next >= 0 && r.catchDelay == 0.0 {
             let anchor = c.pieces[r.next.to_u64()]
             latch(mut r,anchor)
@@ -253,7 +263,7 @@ priv fn simulate(mut book: Ledger, mut r: Flight, c: Course, buttons: i32) {
         }
     }
     if r.hook >= 0 {
-        swing(book, mut r, c, reel)
+        swing(book, mut r, c, reel || (r.assist == 2 && r.express == 3))
     } else {
         if r.kickBuffer > 0.0 { vault(mut r, c) }
         if r.ride == 1 { ride(book, mut r) }

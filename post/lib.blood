@@ -48,3 +48,5 @@ priv fn tally(mask: i32) -> i32 {
 priv fn baseline(x: f64) -> f64 { x * 0.080 }
 priv fn zone(x: f64) -> i32 { std.num.max(0, (x / SPAN).to_i32()) }
 
+pub const RESCUE: i32 = 131072
+pub const TURBO: i32 = 262144

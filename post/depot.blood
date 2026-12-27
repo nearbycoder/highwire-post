@@ -1,0 +1,97 @@
+namespace post
+
+// Local investments are independent of the courier's personal kit.
+// With no seals, every district can still fund a second car and
+// flywheels. Levels 3 and 4 need one and two distinct express seals.
+priv fn valuation(id: i32, current: i32) -> i32 {
+    match current {
+        0 => 24 + id*2,
+        1 => 64 + id*4,
+        2 => 112 + id*6,
+        3 => 175 + id*8,
+        _ => 0,
+    }
+}
+
+@export("hp_quote")
+pub fn quote(book: Ledger, id: i32) -> i32 {
+    if !valid(id) { return 0 }
+    valuation(id, book.depot[id.to_u64()])
+}
+
+priv fn permits(book: Ledger, id: i32) -> bool {
+    if !built(book, id) { return false }
+    let i = id.to_u64()
+    let level = book.depot[i]
+    level < 4 && tally(book.seals[i]) >= level-1
+}
+
+@export("hp_permit")
+pub fn permit(book: Ledger, id: i32) -> i32 {
+    if permits(book,id) { 1 } else { 0 }
+}
+
+@export("hp_expand")
+pub fn expand(mut book: Ledger, id: i32) -> i32 {
+    if !permits(book,id) { return 0 }
+    let i = id.to_u64()
+    let cost = valuation(id,book.depot[i])
+    if book.stamps < cost { return 0 }
+    book.stamps -= cost
+    book.depot[i] += 1
+    1
+}
+
+// Express jobs. All three can be played on any finished line, including
+// the crossing to Highwater. The job changes the authored course as well
+// as the award condition. A first seal pays for its own piece of track.
+priv fn target(r: Flight) -> i32 {
+    let spans = SPANS[r.route.to_u64()]
+    match r.express {
+        1 => r.par.to_i32(),
+        2 => (spans+1)/2,
+        3 => (3*spans+3)/4,
+        _ => goal(r.route),
+    }
+}
+
+priv fn measure(r: Flight) -> i32 {
+    match r.express {
+        1 => std.f64.ceil(r.time + r.penalty).to_i32(),
+        2 => tally(r.bells),
+        3 => tally(r.path),
+        _ => progress(r),
+    }
+}
+
+@export("hp_target")
+pub fn needed(r: Flight) -> i32 { target(r) }
+
+@export("hp_measure")
+pub fn counted(r: Flight) -> i32 { measure(r) }
+
+priv fn judge(mut book: Ledger, mut r: Flight) {
+    let i = r.route.to_u64()
+    let kind = r.express - 1
+    let j = kind.to_u64()*8 + i
+    let total = r.time + r.penalty
+    let won = if kind == 0 { total <= r.par && r.falls == 0 }
+        else { measure(r) >= target(r) }
+    if won {
+        if book.express[j] == 0.0 || total < book.express[j] {
+            book.express[j] = total
+            r.record = 1
+        }
+        if !has(book.seals[i],bit(kind)) {
+            r.seal = 2
+            r.paid += 56
+        } else {
+            r.seal = 1
+            r.paid += 16 + r.office*3
+        }
+        if kind == 0 { book.gold = book.gold | bit(r.route) }
+        book.seals[i] = book.seals[i] | bit(kind)
+    }
+    // Finishing a new contract always pays, even if the seal slipped away.
+    r.paid += 8 + std.num.min(12, r.longest)
+}

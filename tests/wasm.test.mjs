@@ -121,3 +121,40 @@ test('a paid line keeps its first path and a trolley carries the courier', async
   play(g,pilot)
   assert.equal(g.book.line[0],mask)
 })
+
+test('raise local depots and win all 24 express seals through normal controls', async () => {
+  const g = await make()
+  const spend = () => {
+    for (let level = 0; level < 4; level++)
+      for(let id=0; id<8; id++) if(g.book.depot[id] === level) g.expand(id)
+  }
+  for (let id=0; id<8; id++) {
+    if(id === 7) for(let j=0; j<7; j++) assert.ok(g.weave(j))
+    assert.ok(g.start(id))
+    play(g,pilot)
+    for (let i=1; i<=5;i++) g.fit(i)
+    spend()
+  }
+  assert.ok(g.finish())
+  for (const job of [1, 2, 3]) {
+    for (let id=0; id<8; id++) {
+      assert.ok(g.start(id, job, job===2?2:0))
+      const controls = job===1 ? pilot : (job===2 ? () => K.ROPE :
+        r => r.held || (r.hook>=0 && (r.radius>.32 || r.vx<0)) ? 0 : K.ROPE|K.REEL)
+      play(g, controls)
+      assert.equal(g.run.seal,2,`Job ${job} on line ${id+1}: ${g.measure()} / ${g.target()}`)
+      spend()
+    }
+  }
+  assert.deepEqual([...g.book.seals],Array(8).fill(7))
+  assert.equal(g.book.gold,255)
+  assert.ok(g.book.depot.every(n => n >= 2))
+  // Stamps keep coming for successful repeat work. No sleeping,
+  // clock changes or out-of-band currencies to pay for the last upgrades.
+  for(let n=0;n<32 && g.book.depot.some(level=>level<4);n++) {
+    g.start(n%8,3,2)
+    play(g,()=>K.ROPE)
+    spend()
+  }
+  assert.deepEqual([...g.book.depot],Array(8).fill(4))
+})

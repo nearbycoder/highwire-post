@@ -1,24 +1,26 @@
 // Generated from post/*.blood by scripts/layout.mjs. Do not edit by hand.
 export const layout = {
-  Ledger: { size: 384, fields: [
+  Ledger: { size: 576, fields: [
     ['best', 'f64', 0, 8],
-    ['express', 'f64', 64, 8],
-    ['transit', 'f64', 128, 8],
-    ['line', 'i32', 192, 8],
-    ['trips', 'i32', 224, 8],
-    ['ribbons', 'i32', 256, 8],
-    ['marks', 'i32', 288, 8],
-    ['weave', 'i32', 320, 7],
-    ['served', 'i32', 348, 1],
-    ['spools', 'i32', 352, 1],
-    ['stamps', 'i32', 356, 1],
-    ['tools', 'i32', 360, 1],
-    ['fares', 'i32', 364, 1],
-    ['ending', 'i32', 368, 1],
-    ['gold', 'i32', 372, 1],
-    ['favors', 'i32', 376, 1]
+    ['express', 'f64', 64, 24],
+    ['transit', 'f64', 256, 8],
+    ['line', 'i32', 320, 8],
+    ['trips', 'i32', 352, 8],
+    ['ribbons', 'i32', 384, 8],
+    ['marks', 'i32', 416, 8],
+    ['depot', 'i32', 448, 8],
+    ['seals', 'i32', 480, 8],
+    ['weave', 'i32', 512, 7],
+    ['served', 'i32', 540, 1],
+    ['spools', 'i32', 544, 1],
+    ['stamps', 'i32', 548, 1],
+    ['tools', 'i32', 552, 1],
+    ['fares', 'i32', 556, 1],
+    ['ending', 'i32', 560, 1],
+    ['gold', 'i32', 564, 1],
+    ['favors', 'i32', 568, 1]
   ] },
-  Flight: { size: 384, fields: [
+  Flight: { size: 400, fields: [
     ['x', 'f64', 0, 1],
     ['y', 'f64', 8, 1],
     ['vx', 'f64', 16, 1],
@@ -82,7 +84,11 @@ export const layout = {
     ['rank', 'i32', 364, 1],
     ['paid', 'i32', 368, 1],
     ['first', 'i32', 372, 1],
-    ['record', 'i32', 376, 1]
+    ['seal', 'i32', 376, 1],
+    ['saved', 'i32', 380, 1],
+    ['powered', 'i32', 384, 1],
+    ['office', 'i32', 388, 1],
+    ['record', 'i32', 392, 1]
   ] },
   Item: { size: 48, fields: [
     ['x', 'f64', 0, 1],
@@ -123,6 +129,8 @@ export const K = Object.freeze({
   "BELL": 16384,
   "SPRING": 32768,
   "FRAY": 65536,
+  "RESCUE": 131072,
+  "TURBO": 262144,
   "RING": 1,
   "HIGH": 2,
   "ROOF": 3,

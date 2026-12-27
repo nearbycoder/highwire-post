@@ -48,3 +48,38 @@ test "each service spool threads exactly once" {
     assert book.spools == 7
     assert book.weave[6] == 0
 }
+
+test "only the invested office gains new carriages and engines" {
+    let book = Ledger { served: 3, stamps: 1000 }
+    assert expand(mut book, 2) == 0
+    assert expand(mut book, 0) == 1
+    assert service(mut book, 22.0) == 3
+    assert book.trips[0] == 1 && book.trips[1] == 1
+    assert expand(mut book, 0) == 1
+    let c = Course {}
+    let r = Flight {}
+    assert start(book,mut r,mut c,0,0,0) == 1
+    assert c.pieces[3].value == 1.0
+    assert start(book,mut r,mut c,1,0,0) == 1
+    assert c.pieces[3].value == 0.0
+    assert expand(mut book, 0) == 0
+    book.seals[0] = 4
+    assert expand(mut book, 0) == 1
+    assert expand(mut book, 0) == 0
+    book.seals[0] = 6
+    assert expand(mut book, 0) == 1
+    assert expand(mut book, 0) == 0
+    assert book.depot[0] == 4 && book.depot[1] == 0
+}
+
+test "a signal lantern will only save one missed catch" {
+    let l = Ledger { served: 1 }
+    let r = Flight { office: 3, status: 1, y: 350.0, vy: 110.0 }
+    arrival(mut l,mut r)
+    assert r.falls == 0 && r.saved == 1
+    assert has(r.events, RESCUE)
+    assert r.vy < 0.0
+    r.y = 355.0
+    arrival(mut l,mut r)
+    assert r.falls == 1
+}
