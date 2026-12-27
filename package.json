@@ -16,6 +16,7 @@
     "qa:braids": "node tests/braids.mjs",
     "qa:journey": "node tests/journey.mjs",
     "qa:release": "node tests/release.mjs",
+    "qa:sound": "node tests/sound.mjs",
     "film:capture": "node scripts/capture.mjs && node scripts/endcard.mjs",
     "film:edit": "node scripts/trailer-mix.mjs && node scripts/trailer.mjs"
   },

@@ -65,8 +65,10 @@ npm run build
 npm test
 npx playwright install chromium
 npm run qa
+npm run qa:controls
 npm run qa:site
 npm run qa:trip
+npm run qa:sound
 npm run qa:release
 ```
 

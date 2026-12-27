@@ -16,6 +16,7 @@ npm run qa:braids
 npm run qa
 npm run qa:controls
 npm run qa:site
+npm run qa:sound
 npm run qa:access
 npm run qa:trip
 npm run qa:release
@@ -73,6 +74,8 @@ The watch uses simulation time. The other columns use elapsed time. The first li
 
 ## Picture and sound
 
+[The sound test](../tests/sound.mjs) requests the 17 self-hosted MP3 files and decodes them with Web Audio. It checks durations and looks for a signal in every voice, score and individual effect. Pass `firefox` or `webkit` as a command argument to check a different decoder. The same script accepts `QA_ROOT` for the live site.
+
 Review captures included takeoff, each district, active trolleys, the braid, the crossing, both letters, the postcard, narrow touch screens and landscape controls. A live browser audio recording covered the first swing, delivery, new spring, mute and unmute. The review led to quieter clips and zips, extra space under Nell's voice and small pitch changes as the swing speeds up. The finished MP4 was decoded, listened to in full and checked at successive frames against the cue sheet. See [film.md](film.md) for rendering and codec checks.
 
 ## Static and production checks
@@ -84,9 +87,12 @@ export QA_ROOT=https://nearbycoder.github.io/highwire-post/
 npm run qa:release
 npm run qa:site
 npm run qa:trip
+npm run qa:sound
 ```
 
-The tests store all progress in a temporary browser profile. The live probes make ordinary GET requests.
+The tests store all progress in a temporary browser profile. The live probes make ordinary GET requests. The release check accepts the local server's `audio/mpeg` and GitHub Pages' `audio/mp3` MIME types, with identical byte, decoding and duration checks.
+
+On 27 December 2026, [the Pages build](https://github.com/nearbycoder/highwire-post/commit/393829f5e5f4bd12b50ff2f19ae16ceb9b2db31c) served all 74 non-hidden files unchanged, totaling 36,878,418 bytes. The live Chromium run finished the story at 390 × 844, resumed at sea, saved the postcard and earned a Night bells seal. Gallery, trailer, captions, byte ranges and the atlas reward passed on the public URLs. All 36 audio checks passed against Pages in Chromium, Firefox and WebKit. A separate live browser recording confirmed the flight score, effects, Nell's first three speeches and the mute control.
 
 ## Limits
 
