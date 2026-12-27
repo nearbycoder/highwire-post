@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f9eac6">
+  <meta name="description" content="An alpine swinging adventure. Race between cliff towns, leave a working cable behind and carry one long-overdue letter out to sea. Free in your browser.">
+  <meta property="og:title" content="Highwire Post">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://nearbycoder.github.io/highwire-post/">
+  <meta property="og:image" content="https://nearbycoder.github.io/highwire-post/media/cover.webp">
+  <meta property="og:image:alt" content="A mountain courier in a streaming red scarf swings toward an alpine town.">
+  <meta property="og:description" content="Swing between the rooftops. Start a mountain mail service. Find a town that’s slipped off the map.">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Highwire Post · A downhill postal adventure</title>
+  <link rel="icon" type="image/svg+xml" href="post.svg">
+  <link rel="preload" href="media/cover.webp" as="image">
+  <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="type.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body class="paper">
+  <a class="skip" href="#main">Skip to the game</a>
+  <header class="header">
+    <nav class="wrap" aria-label="Main">
+      <a class="masthead" href="#main" aria-label="Highwire Post home"><img src="post.svg" width="39" height="39" alt=""> <span>Highwire <i>Post</i></span></a>
+      <div class="nav-links">
+        <a href="#journey">The game</a>
+        <a href="#atlas">Postal atlas</a>
+        <a href="#guide">Controls</a>
+        <a href="https://github.com/nearbycoder/highwire-post" class="source">Source <span aria-hidden="true">↗</span></a>
+      </div>
+      <a href="play/" class="nav-play">Play free <i data-icon="next"></i></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-art"><img src="media/cover.webp" alt="Pip the courier sails toward the village, one hand on a thread of golden silk." width="1672" height="941" fetchpriority="high"></div>
+      <div class="hero-copy wrap">
+        <div class="hero-type">
+          <div class="hero-kicker label"><span></span><i data-wing></i><span></span></div>
+          <h1 id="hero-title" class="brand">Highwire <em>Post</em></h1>
+          <p class="pitch">Swing between cliff towns. Build a mountain mail service. Find a town that’s slipped off the map.</p>
+          <div class="hero-actions">
+            <a class="cta" href="play/"><i data-icon="play" data-fill></i> Play free</a>
+            <a class="watch cta light" href="media/trailer-720.mp4" data-watch><i data-icon="video"></i> Watch trailer</a>
+          </div>
+          <span class="platform">A downhill postal adventure · Free in your browser</span>
+        </div>
+      </div>
+      <div class="postage" aria-hidden="true"><span data-stamp="0"></span>
+        <svg viewBox="0 0 200 100" fill="none" stroke="currentColor" stroke-width="2"><circle cx="70" cy="50" r="47"/><circle cx="70" cy="50" r="42"/><path d="M30 39h80M30 61h80m5-32q15-8 36 0t44 0m-82 13q16-8 37 0t44 0m-80 13q15-8 37 0t44 0m-82 13q16-8 37 0t44 0"/><g text-anchor="middle" stroke="none" fill="currentColor" font-family="Barlow"><text x="70" y="32" font-size="15">ALPINE</text><text x="70" y="56" font-size="19">AIR MAIL</text><text x="70" y="78" font-size="14">★ 08 ★</text></g></svg>
+      </div>
+    </section>
+
+    <section id="journey" class="journey">
+      <div class="wrap">
+        <div class="journal">
+          <p class="label eyebrow">Field notes &nbsp; / &nbsp; <span id="index">01</span> of 04</p>
+          <div aria-live="polite">
+            <h2 id="scene-title">Catch the <i>next ring.</i></h2>
+            <p id="scene-detail">Cast saffron silk and let gravity take you. Kick at the bottom, release on the rise and sling a parcel clean over the chimneys.</p>
+          </div>
+          <div class="turn-page">
+            <button class="turn" id="prev" aria-label="Previous field note"><i data-icon="prev"></i></button>
+            <div id="tabs" role="group" aria-label="Choose a field note"></div>
+            <button class="turn" id="next" aria-label="Next field note"><i data-icon="next"></i></button>
+          </div>
+          <a data-watch href="media/trailer-720.mp4" class="text-link"><i data-icon="play" data-fill></i> Watch the trailer <small>0:45</small></a>
+        </div>
+        <figure class="print">
+          <button id="enlarge" aria-label="Enlarge gameplay screenshot">
+            <img id="screenshot" src="media/flight.webp" width="1280" height="720" loading="lazy" alt="Pip swings over the rooftops on the way to Bellwether.">
+            <span><i data-icon="expand"></i></span>
+          </button>
+          <figcaption><span id="photo-label">The Baker’s Mile, Bellwether</span><span class="label">Gameplay</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="atlas" class="atlas wrap">
+      <div class="atlas-head">
+        <div>
+          <p class="label eyebrow">Three postmarks &nbsp; · &nbsp; One secret scarf</p>
+          <h2>Stamp the <i>atlas.</i></h2>
+          <p id="instructions">Pick a stamp, then press its town on the map. Collect all three postmarks to unlock the Air Mail scarf in the game.</p>
+        </div>
+        <button id="fold" class="fold" aria-controls="unfold" aria-expanded="true"><i data-icon="map"></i> <span>Fold map</span></button>
+      </div>
+      <div class="folio paper">
+        <div class="atlas-inner" id="unfold">
+          <div class="map" id="map">
+            <div class="creases" aria-hidden="true"><i></i><i></i><i></i></div>
+            <svg class="route" viewBox="0 0 1000 570" fill="none" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 282Q125 348 180 210C221 103 368 361 453 363C630 369 607 156 770 203S864 401 1000 439"/>
+              <path d="M0 282Q125 348 180 210C221 103 368 361 453 363C630 369 607 156 770 203S864 401 1000 439"/>
+            </svg>
+            <div class="town bell"><button data-town="0"><span></span>Bellwether</button></div>
+            <div class="town rose"><button data-town="1"><span></span>Pinyon</button></div>
+            <div class="town lamp"><button data-town="2"><span></span>Gull Point</button></div>
+            <div class="map-type" aria-hidden="true">The Upper Reaches</div>
+            <span class="cartographer label">Survey 08</span>
+          </div>
+          <div class="postbook">
+            <div class="book-top"><h3>Stamp book</h3><b class="label" id="total">0 of 3</b></div>
+            <div id="tray" class="tray" role="group" aria-label="Choose a stamp">
+              <button aria-label="Clock tower stamp" data-pick="0" aria-pressed="true"><i data-stamp="0"></i></button>
+              <button aria-label="Wild rose stamp" data-pick="1" aria-pressed="false"><i data-stamp="2"></i></button>
+              <button aria-label="Lighthouse stamp" data-pick="2" aria-pressed="false"><i data-stamp="6"></i></button>
+            </div>
+            <div class="answer" aria-live="polite"><b id="subject">From the sorting desk</b><p id="clue">One town tells the whole valley what time it is. Where does the clock tower belong?</p></div>
+            <div class="gift" hidden><a class="cta navy" href="play/#airmail"><span class="scarf"></span> Wear the scarf</a></div>
+          </div>
+        </div>
+        <button id="open-map" hidden><i data-wing></i><span class="label">Alpine mail service</span><b>Open the atlas</b><i data-icon="down"></i></button>
+      </div>
+      <noscript>The interactive stamp book needs JavaScript.</noscript>
+    </section>
+
+    <section id="guide" class="guide">
+      <div class="wrap">
+        <div class="instructions">
+          <p class="label eyebrow">Courier field guide</p>
+          <h2>Learn the <i>swing.</i></h2>
+          <p>Pip races downhill automatically. Hold Cast to catch a ring. Release as the silk swings up, then hold again. Try <strong>Guided</strong> in Settings to play with just one held button.</p>
+          <div class="controls">
+            <table>
+              <caption class="visually-hidden">Keyboard, mouse, touch and gamepad bindings</caption>
+              <thead><tr><th>Action</th><th>Keys</th><th>Mouse</th><th>Touch</th><th>Pad</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Cast</th><td>Space</td><td>Left</td><td>Hold Cast</td><td>A</td></tr>
+                <tr><th scope="row">Pump / vault</th><td>X</td><td>Right</td><td>Tap Kick</td><td>X</td></tr>
+                <tr><th scope="row">Reel</th><td>W / ↑</td><td>Middle</td><td>Hold Reel</td><td>Y</td></tr>
+                <tr><th scope="row">Pause</th><td>Esc</td><td>Pause</td><td>Pause</td><td>Start</td></tr>
+                <tr><th scope="row">Retry</th><td>R</td><td>Pause</td><td>Pause</td><td>Select</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <details>
+            <summary>More moves &amp; accessibility <i data-icon="plus"></i></summary>
+            <p>Kick under a ring to pump. From a roof, a rail or a trolley, kick to vault. Your first delivery adds a spring for a midair vault. Hold Reel as you cast to reach high anchors, or tap it at a served inland station to ride the trolley.</p>
+            <p>Use arrows or the D-pad in menus. Enter or A selects, Esc or B goes back. Click or tap the on-screen buttons with a mouse or touch. Pause to retry, change assistance, toggle captions and reduced motion, or adjust music, effects and voice separately.</p>
+            <p>Play at your pace. Local saves resume from a relay when storage is available. No account is required.</p>
+          </details>
+        </div>
+        <div class="practice paper letter">
+          <div class="lesson-label label"><span>Practice post</span><span>№ 01</span></div>
+          <canvas id="practice" width="860" height="486" aria-label="Practice cast. A gold arc beneath the anchor shows the release window."></canvas>
+          <div class="practice-footer">
+            <p id="feedback" aria-live="polite">Let go in the gold arc.</p>
+            <button id="cast" class="cta navy" aria-describedby="feedback" disabled><i data-icon="cast"></i> Hold to swing</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="invitation">
+      <div class="wrap">
+        <i data-wing></i>
+        <h2>The mail’s <i>waiting.</i></h2>
+        <a class="cta" href="play/"><i data-icon="play" data-fill></i> Play free</a>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div><strong>Highwire <i>Post</i></strong><p>An original game by nearbycoder.</p></div>
+      <div class="links">
+        <a href="https://github.com/nearbycoder/highwire-post">Source</a>
+        <a href="https://github.com/nearbycoder/highwire-post/blob/main/LICENSE">MIT code</a>
+        <a href="https://github.com/nearbycoder/highwire-post/blob/main/CREDITS.md">Media &amp; credits</a>
+        <a href="https://buymeacoffee.com/nearbycoder" class="support"><i data-icon="cup"></i> Buy Me a Coffee</a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="viewer" aria-labelledby="media-title">
+    <div class="viewer-bar"><h2 id="media-title">Highwire Post</h2><button aria-label="Close viewer" class="close"><i data-icon="close"></i></button></div>
+    <video controls playsinline preload="none" poster="media/cover.webp" width="1280" height="720">
+      <source src="media/trailer-720.mp4" type="video/mp4">
+      <track default kind="captions" label="English" srclang="en" src="media/trailer.vtt">
+      <a href="media/trailer-720.mp4">Download the trailer</a>
+    </video>
+    <img hidden alt="" width="1280" height="720">
+    <div class="viewer-foot"><a class="transcript" href="media/trailer.vtt">English captions</a><a href="play/" class="cta gold">Play free <i data-icon="next"></i></a></div>
+  </dialog>
+  <script type="module" src="site.js"></script>
+</body>
+</html>

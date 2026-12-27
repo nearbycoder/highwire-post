@@ -1,0 +1,55 @@
+@font-face{font-family:Fraunces;src:url(fonts/fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Fraunces;src:url(fonts/fraunces-italic.woff2) format("woff2");font-style:italic;font-weight:100 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Barlow;src:url(fonts/barlow.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+ --navy:#122e43;--ink:#15384b;--coal:#102637;--cream:#fff2d0;--white:#fffbed;
+ --paper:#f8e9c4;--toast:#cda257;--gold:#ffc451;--flame:#bc361f;--teal:#0f6e68;
+ --display:Fraunces,Georgia,serif;--label:Barlow,"Arial Narrow",sans-serif;
+ --stripe:repeating-linear-gradient(-56deg,#b93b22 0 13px,transparent 13px 23px,#225775 23px 36px,transparent 36px 46px)
+}
+*{box-sizing:border-box}
+body{margin:0;font:500 16px/1.36 Figtree,system-ui,sans-serif;color:var(--ink);font-variant-numeric:lining-nums}
+button,input,select{color:inherit;font:inherit}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;border:0;padding:0;background:none}
+a{color:inherit;text-underline-offset:.2em}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #ed5924;outline-offset:3px;box-shadow:0 0 0 4px var(--white)}
+h1,h2,h3,h4,p,figure{margin:0}
+h1,h2,h3,h4{font:700 2em/1.02 var(--display);letter-spacing:-.045em;text-wrap:balance}
+svg.ui{display:inline-block;width:1.32em;height:1.32em;flex:none;vertical-align:middle;pointer-events:none}
+.label{font:700 1em/1.1 var(--label);letter-spacing:.115em;text-transform:uppercase}
+.visually-hidden{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+[hidden]{display:none!important}
+.stamp{display:inline-block;aspect-ratio:1;flex:none;background:url(art/stamps.webp) var(--sx) var(--sy) / 400% 200%;filter:drop-shadow(1px 3px 1px #3c270c45);vertical-align:middle}
+.paper{
+ background-color:var(--paper);
+ background-image:radial-gradient(ellipse 110% 90% at 30% 20%,#fffbedcf,transparent 80%),
+ repeating-linear-gradient(93deg,#87451707 0 1px,transparent 1px 6px),
+ repeating-linear-gradient(2deg,transparent 0 3px,#fff8eb40 3px 4px)
+}
+.letter{position:relative;isolation:isolate;box-shadow:0 1px 0 #966b31,0 3px 0 #e1be83,0 5px 0 #6a4525,0 14px 34px #041d3260;border-radius:3px;overflow:hidden}
+.letter:before,.letter:after{content:"";position:absolute;inset:0 0 auto;height:9px;background:var(--stripe);pointer-events:none;z-index:-1}
+.letter:after{inset:auto 0 0}
+.wing{width:4.3em;flex-shrink:0;vertical-align:middle}
+.cta{
+ display:inline-flex;justify-content:center;align-items:center;gap:.55em;position:relative;
+ font-weight:790;letter-spacing:-.02em;font-size:18px;line-height:1.1;
+ padding:.83em 1.32em .87em;border-radius:7px;color:var(--white);background:var(--flame);
+ border:1.5px solid #802e19;box-shadow:inset 0 1px 0 #ffb4808a,0 3px 0 #762e1e,0 5px 6px #6b361224;
+ text-decoration:none;transition:background-color .15s,transform .15s
+}
+.cta.navy{background:var(--navy);box-shadow:inset 0 1px 0 #ffe2a745,0 3px 0 #0a2030,0 5px 6px #6b361224;border-color:#102938}
+.cta.light{color:var(--ink);background:var(--white);border-color:#8f7546;box-shadow:0 3px 0 #aa874d,0 4px 5px #6b36121f}
+.cta.gold{color:var(--navy);background:var(--gold);border-color:#b97718;box-shadow:inset 0 1px 0 #ffdc96,0 3px 0 #9e5514,0 5px 8px #55270452}
+@media (hover:hover){
+ .cta:not(:disabled):hover{transform:translateY(-2px);background:#d54c27}
+ .cta.light:not(:disabled):hover{background:#ffefbd}
+ .cta.navy:not(:disabled):hover{background:#22516d}
+ .cta.gold:not(:disabled):hover{background:#ffda73}
+}
+.cta:not(:disabled):active{transform:translateY(2px)}
+.cta:disabled{opacity:.6;box-shadow:none;filter:saturate(.3)}
+.cta:focus-visible{box-shadow:0 0 0 5px var(--white),0 0 0 8px var(--ink)}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important;animation-iteration-count:1!important}}

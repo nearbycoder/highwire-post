@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#132e42">
+  <meta name="description" content="Play Highwire Post. Swing from town to town, run a mountain mail service and deliver one very late letter.">
+  <title>Play Highwire Post</title>
+  <link rel="icon" href="../post.svg" type="image/svg+xml">
+  <link rel="preload" href="../media/cover.webp" as="image">
+  <link rel="preload" href="../art/nell.webp" as="image">
+  <link rel="preload" href="../fonts/fraunces-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../type.css">
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <main aria-label="Highwire Post">
+    <div id="scene" hidden>
+      <canvas aria-label="The courier races from left to right. Hold Cast to catch, release on the rise, then hold again."></canvas>
+      <div id="hud" hidden></div>
+    </div>
+    <section id="menu" data-page="loading">
+      <div class="loading"><img src="../post.svg" alt="" width="80" height="80"><h1>Highwire <i>Post</i></h1>
+      <p id="loading" role="status">Sorting the mail…</p><noscript>Enable JavaScript and WebAssembly to play.</noscript></div>
+    </section>
+    <div id="caption" role="status" aria-live="polite" hidden><div class="nell"></div><div><b>Nell</b> <span></span></div></div>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <p id="announce" class="visually-hidden" role="status" aria-live="polite"></p>
+  </main>
+  <script type="module" src="start.js"></script>
+</body>
+</html>
