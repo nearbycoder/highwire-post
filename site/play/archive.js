@@ -1,5 +1,6 @@
 import {layout} from './layout.js'
 import {clamp} from './paint.js'
+import {postmarks} from '../souvenir.js'
 
 export const key='nearby.highwire-post.v1'
 export const settings=(less=false)=>({
@@ -18,7 +19,7 @@ const max={best:86400,express:86400,transit:.999999,line:16383,trips:999999,ribb
   marks:7,depot:4,seals:7,served:255,stamps:999999,spools:7,tools:63,fares:9999999,ending:1,
   gold:255,favors:255}
 export const count=n=>{let bits=0;for(;n;n>>>=1) bits+=n&1;return bits}
-export const dyeSteps=[0,1,3,5,8]
+export const dyeSteps=[0,1,3,5,8,Infinity]
 
 // The ledger is copied field by field. No pointers, raw memory, hook indices,
 // input latches or live trolley references cross a reload.
@@ -47,7 +48,7 @@ function restoreLedger(sim,data) {
   }
 }
 
-function restoreSettings(s,data,b) {
+function restoreSettings(s,data,b,airmail) {
   if(!data)return
   for(const k of Object.keys(s)) {
     if(typeof s[k]==='boolean'){
@@ -55,8 +56,8 @@ function restoreSettings(s,data,b) {
     } else if(Number.isFinite(data[k]))s[k]=safe(data[k],1)
   }
   s.assist=integer(data.assist,2)
-  s.dye=integer(data.dye,4)
-  if(dyeSteps[s.dye]>count(b.favors))s.dye=0
+  s.dye=integer(data.dye,5)
+  if(dyeSteps[s.dye]>count(b.favors)&&!(s.dye===5&&airmail))s.dye=0
 }
 
 function relayFor(sim,saved) {
@@ -76,6 +77,7 @@ export class Archive {
   constructor(sim,store=()=>window.localStorage,less=false) {
     this.store=store
     this.settings=settings(less)
+    this.airmail=postmarks(store)===7
     this.sim=sim
     this.available=true
     this.pending=null
@@ -89,7 +91,8 @@ export class Archive {
       const save=JSON.parse(raw)
       if(save.version!==1||!save.book)throw Error('Unknown edition')
       restoreLedger(sim,save.book)
-      restoreSettings(this.settings,save.options,sim.book)
+      this.airmail=this.airmail||save.airmail===true
+      restoreSettings(this.settings,save.options,sim.book,this.airmail)
       this.pending=relayFor(sim,save.pending)
       this.selection=integer(save.selection,7)
       if(sim.book.ending&&["homecoming","credits"].includes(save.epilogue))this.epilogue=save.epilogue
@@ -104,7 +107,7 @@ export class Archive {
       book[k]=typeof v==='number'?v:[...v]
     }
     try{
-      this.store().setItem(key,JSON.stringify({version:1,book,options:this.settings,at:Date.now(),
+      this.store().setItem(key,JSON.stringify({version:1,book,options:this.settings,at:Date.now(),airmail:this.airmail,
           pending:this.pending,selection:this.selection,epilogue:this.epilogue}))
       this.available=true
     }catch{this.available=false}

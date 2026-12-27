@@ -115,6 +115,9 @@ pub fn par(id: i32, express: i32) -> f64 {
 priv fn settle(mut book: Ledger, mut r: Flight) {
     if r.status != 1 { return }
     r.status = 2
+    r.ground = -1
+    r.ideal = 0
+    r.braking = clamp(2.0*(r.finish + 225.0 - r.x)/std.num.max(r.vx, 300.0), 0.53, 0.78)
     r.events = r.events | DELIVER
     r.hook = -1
     r.ride = 0

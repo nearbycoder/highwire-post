@@ -85,10 +85,11 @@ function drawing(h){
     </g>`)
     const [left,high]=pins[i]
     const state=built?'served':open?'open':'closed'
-    const label=routes[i].title+', '+(built?'in service':open?'open':'locked')
+    const label='Line '+two(i+1)+' '+routes[i].title+', '+(built?'in service':open?'open':'locked')+
+      (b.ending?', '+count(b.seals[i])+' express seals':'')
     controls.push(`<button data-do="pick:${i}" style="left:${left}%;top:${high}%" aria-label="${label}" aria-pressed="${i===id}" class="map-pin ${state}">
       ${open?two(i+1):icon('lock')}${built?'<i>'+icon('check')+'</i>':''}
-      ${h.sim.book.ending?'<b>'+'★'.repeat(count(b.seals[i]))+'</b>':''}
+      ${h.sim.book.ending?'<b aria-hidden="true">'+'★'.repeat(count(b.seals[i]))+'</b>':''}
     </button>`)
   }
   for(const [x,y] of towns)stops.push(`<circle cx="${x*10}" cy="${y*5.7}" r="6" fill="#fff2c9" stroke="#173347" stroke-width="4"/>`)
@@ -105,7 +106,7 @@ function routeCard(h) {
   const active=h.archive.pending?.route===id
   const level=b.depot[id]
   const ok=has(b.favors,id)
-  const first=sim.open(7)&&!b.ending&&id===7
+  const first=sim.open(7)&&(!b.ending||b.spools!==7)&&id===7
   return `<article class="route-card paper letter" aria-live="polite">
      <div class="dispatch-head">
        <div>${kicker('Line '+two(id+1)+' &nbsp; · &nbsp; '+route.count+' spans')}<h2>${route.title}</h2></div>
@@ -129,7 +130,7 @@ function routeCard(h) {
 function atlas(h) {
   const b=h.sim.book
   return `<div class="wide-page atlas-page">
-    ${top(h,'Route atlas','',round('title','mail','Title screen'))}
+    ${top(h,'Route atlas','',round('ledger','book','Service record'))}
     <div class="atlas-page-body">
       <div class="atlas-plate">
         <div class="folio-label label">
@@ -161,7 +162,7 @@ function express(h) {
     const cleared=has(seals,i),best=b.express[i*8+id]
     return `<button class="job-card" data-do="launch:${i+1}" ${h.job===i+1?'autofocus':''}>
       <div class="job-symbol ${cleared?'earned':''}">${icon(cleared?'check':pic)}</div>
-      <div><h3>${name}</h3><div class="label">${target(sim,id,i+1)}</div><p>${explanation}</p></div>
+      <div><h2 class="subheading">${name}</h2><div class="label">${target(sim,id,i+1)}</div><p>${explanation}</p></div>
       <strong>${cleared?clock(best):'+56 '+icon('stamp')}</strong>${icon('next')}
     </button>`
   }).join('')
@@ -185,11 +186,13 @@ function inventory(h){
     </div>`
   }).join('')
   const scarves=dyes.map((name,i)=>{
-    const available=count(b.favors)>=dyeSteps[i]
-    return `<button data-do="dye:${i}" class="dye" aria-label="${name} scarf" aria-pressed="${h.s.dye===i}"
+    const available=i===5?h.archive.airmail:count(b.favors)>=dyeSteps[i]
+    const caption=available?name:i===5?'Site atlas':dyeSteps[i]+' favors'
+    const label=available?name+' scarf':caption+' to unlock the '+name+' scarf'
+    return `<button data-do="dye:${i}" class="dye" aria-label="${label}" aria-pressed="${h.s.dye===i}"
        style="--dye:${silks[i][0]};--shade:${silks[i][1]}" ${available?'':'disabled'} title="${name}">
       <span>${h.s.dye===i?icon('check'):available?'':icon('lock')}</span>
-      <small>${available?name:dyeSteps[i]+' favors'}</small>
+      <small>${caption}</small>
     </button>`
   }).join('')
   return `<div class="wide-page workshop">
@@ -211,9 +214,10 @@ function purchase(doit,price,allowed,label) {
 function depots(h){
   const {sim}=h,b=sim.book,id=h.officeId
   const built=has(b.served,id),level=b.depot[id],seals=count(b.seals[id])
-  const list=routes.map((r,i)=>`<button data-do="chooseOffice:${i}" aria-label="Depot ${two(i+1)}, ${r.title}" aria-pressed="${i===id}">
-      <span class="label">${two(i+1)}</span><span>${r.title}</span>
-      <b>${has(b.served,i)?'◆'.repeat(b.depot[i])+'◇'.repeat(4-b.depot[i]):icon('lock')}</b>
+  const list=routes.map((r,i)=>`<button data-do="chooseOffice:${i}" aria-pressed="${i===id}">
+      <span class="label">${two(i+1)}</span> <span>${r.title}</span>
+      <small class="visually-hidden">${has(b.served,i)?b.depot[i]+' of 4 fitted':'locked'}</small>
+      <b aria-hidden="true">${has(b.served,i)?'◆'.repeat(b.depot[i])+'◇'.repeat(4-b.depot[i]):icon('lock')}</b>
     </button>`).join('')
   const levels=office.map(([name,note,pic],i)=>{
     const ready=level===i,own=level>i,cost=ready?sim.quote(id):0
@@ -256,9 +260,9 @@ function options(h){
     </div>
     <p class="assist-text">${assistNotes[s.assist]}</p>
     <div class="settings-body">
-      <div><h3>Sound</h3>
+      <div><h2 class="subheading">Sound</h2>
         ${range('Music','music')+range('Effects','sound')+range('Voice','voice')+button('Mute all','mute')+button('Captions','captions')}</div>
-      <div><h3>Flight</h3>
+      <div><h2 class="subheading">Flight</h2>
         ${button('Extra prompts','hints')+button('Best-time ghost','rival')+button('Reduce motion','less')+button('Low power · 30 fps','eco')}
         <button data-do="full" class="switch">Full screen ${icon('expand')}</button>
       </div>
@@ -290,7 +294,7 @@ function manual(){
     ['vault','Kick','X','Right','X','Tap Kick',fullText.kick],
     ['reel','Reel','W / ↑','Middle','Y','Hold Reel',fullText.reel],
   ].map(([pic,name,key,mouse,pad,touch,note])=>`<div class="lesson">
-    <h3>${icon(pic)} ${name}</h3><div class="bindings">
+    <h2 class="subheading">${icon(pic)} ${name}</h2><div class="bindings">
       <span>Keys <b>${key}</b></span><span>Mouse <b>${mouse}</b></span><span>Pad <b>${pad}</b></span><span>Touch <b>${touch}</b></span>
     </div><p>${note}</p></div>`).join('')
   return `<div class="sheet letter paper manual">
@@ -314,7 +318,7 @@ function delivery(h) {
   const [line,title,blurb]=notes[counter-1]||[]
   const paid='+'+r.paid
   const measurement=express===1?(r.falls?'Fall recorded':r.seal?'In time':'Too late'):sim.measure()+' / '+sim.target()
-  const heading=closing?'A light in the window':r.first?title:express?
+  const heading=closing?'A light at sea':r.first?title:express?
      (r.seal===2?'Seal awarded!':r.seal?'Express delivered':'Mail delivered'):r.record?'Personal best!':'Signed for'
   const detail=closing?'Fourteen knots hold fast. On the steps above the lamp shop, a woman in a yellow shawl is looking for her glasses.':
     r.first?blurb:express?
@@ -424,7 +428,7 @@ function credits(h) {
     </div>
     <p class="tools-credit">Made with Blood, WebAssembly and Codex. Art with OpenAI ImageGen. Music, sound and voices with OpenAI Sound.</p>
     <div class="afterword">
-      <h3>Express service</h3>
+      <h2 class="subheading">Express service</h2>
       <p>24 optional contracts are ready. Beat the clock, ring the night bells and take the high road to fit out every depot.</p>
     </div>
     <div class="sheet-foot">${tiny('atlas','map','Route atlas')}${action('openExpress','Open Express','flag','',true)}</div>
@@ -455,7 +459,7 @@ function album(h) {
   </div>`
 }
 
-export const screens={title,atlas,express,kit:inventory,depot:depots,settings:options,pause,manual,
+export const screens={title,ledger,atlas,express,kit:inventory,depot:depots,settings:options,pause,manual,
   delivered:delivery,braid,reply,homecoming,credits,album}
 export function updateFigures(h) {
   const menu=h.menu,b=h.sim.book
@@ -469,4 +473,39 @@ export function updateFigures(h) {
     next.textContent=Math.ceil((1-b.transit[i])*h.sim.period(i))+'s'
     menu.querySelector('[data-trips]').textContent=number(b.trips[i])+' trips'
   }
+}
+
+// Everything the player can collect on one spread. Route buttons return
+// straight to the corresponding ticket in the atlas.
+export function ledger(h) {
+  const b=h.b,ribbons=b.ribbons.reduce(numberMarks,0),marks=b.marks.reduce(numberMarks,0),
+    seals=b.seals.reduce(numberMarks,0),levels=b.depot.reduce((a,b)=>a+b,0)
+  const all=seals===24&&levels===32
+  const rows=routes.map((r,i)=>{
+    const done=has(b.served,i)
+    const marks=count(b.marks[i]),stars=count(b.ribbons[i])
+    return `<tr><th scope="row"><button data-do="line:${i}" ${i===h.id?'autofocus':''}>
+      <span class="label">${two(i+1)}</span><b>${h.sim.open(i)?r.title:'Undelivered'}</b>
+    </button></th>
+      <td>${done?clock(b.best[i]):'—'}</td>
+      <td title="Town favor">${has(b.favors,i)?icon('check'):'·'}</td>
+      <td>${marks}<small>/3</small></td>
+      <td>${stars}<small>/3</small></td>
+      <td>${b.ending?count(b.seals[i])+'<small>/3</small>':icon('lock')}</td>
+      <td>${b.depot[i]}<small>/4</small></td></tr>`
+  }).join('')
+  return `<div class="wide-page records">
+    ${top(h,'Service record','book')}
+    <div class="letter paper">
+      <p>${all?'A wire to every window. Ruth sends a telegram. “Entire mountain connected. Stop. Please collect goat. Stop.”':
+        'Select a line to open its ticket. Every delivery counts toward your collection.'}</p>
+      <table><thead><tr><th>Line</th><th>Best</th><th>Favors</th><th>Marks</th><th>Stars</th><th>Seals</th><th>Tier</th></tr></thead>
+        <tbody>${rows}</tbody>
+        <tfoot><tr><th>Totals</th><td>${count(b.served)===8?clock(b.best.reduce((a,b)=>a+b,0)):'—'}</td>
+        <td>${count(b.favors)}<small>/8</small></td><td>${marks}<small>/24</small></td>
+        <td>${ribbons}<small>/24</small></td><td>${seals}<small>/24</small></td><td>${levels}<small>/32</small></td></tr></tfoot></table>
+      <p class="records-key">Marks are the three red stamps on each route. Stars reward a delivery without falls, beating par and collecting all three at once. Win seals in Express and spend stamps on depot tiers.</p>
+      <div class="sheet-foot">${action('back','Back','prev','navy')}${tiny('album','mail','Letters')}${tiny('depot','train','Depots')}</div>
+    </div>
+  </div>`
 }

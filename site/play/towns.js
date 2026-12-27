@@ -1,6 +1,7 @@
 import { ink, navy, honey, cream, red, line, circle, rect, box, poly, path, oval, glow, gradient, mod, noise, surface, envelope, wing } from './paint.js'
 import { resident } from './valley.js'
 import { K } from './sim.js'
+import { routes } from './post.js'
 
 const darkWood='#4e2929', mahogany='#8b4630', amber='#dfa258'
 const stone=['#d2b187','#e2c69c','#d3af7d','#be9c70']
@@ -159,6 +160,18 @@ export class Towns {
     this.frost=valley.frost
     this.sea=valley.sea
     this.cache.clear()
+    const village=this.art.stations
+    if(village.naturalWidth) {
+      this.street=surface(1320,528,(g,w,h)=>{
+        g.drawImage(village,0,0,w,h)
+        if(valley.blue||valley.gold){
+          g.globalCompositeOperation='source-atop'
+          rect(g,0,0,w,h,gradient(g,0,0,0,h,[
+            [0,valley.blue?'#172f6687':'#ff5a2825'],
+            [.74,valley.blue?'#5c4d6c21':'#ffa41d11'],[1,'#1742679d']]))
+        }
+      })
+    }
   }
   deck(g,p,i,t,right) {
     const rail=p.kind===K.RAIL
@@ -203,12 +216,22 @@ export class Towns {
     g.save()
     g.translate(x,y)
     if(end)g.scale(-1,1)
-    const village=this.art.stations
-    if(village.naturalWidth) {
-      // Choose the portion of street facing the arrival platform.
-      const w=1190
-      g.drawImage(village,-w+60,-336,w,476)
-      if(this.lights) rect(g,-w+100,-56,w-40,80,'#372f4944')
+    const name=routes[route][end?'to':'from']
+    if(this.street) {
+      const district=['Starling','Bellwether','Pinyon','Millturn','Blueglass','Lamplight','Gull Point','Highwater'].indexOf(name)
+      const w=[1190,1280,930,1410,1040,923,1390,1630][district]
+      g.save()
+      g.translate(60,0)
+      if([1,3,5,6].includes(district)){
+        g.scale(-1,1)
+        g.drawImage(this.street,0,-w*.282,w,w*.4)
+      } else {
+        g.drawImage(this.street,-w,-w*.282,w,w*.4)
+      }
+      g.restore()
+      if(this.lights) {
+        for(let i=0;i<8;i++)glow(g,-i*61-26,-61,47,'#ffb24b55')
+      }
     }
     for(let i=0;i<9;i++){
       const p=-111-i*54
@@ -221,6 +244,21 @@ export class Towns {
     }
     line(g,[-460,-27,-102,-27],navy,5)
     line(g,[-460,-29,-102,-29],amber,1.4)
+    g.save()
+    g.translate(-245,-115)
+    if(end)g.scale(-1,1)
+    for(const post of [-68,68]) {
+      box(g,post-4,-32,8,148,1,darkWood,ink,2)
+      circle(g,post,-35,7,honey,ink,2)
+    }
+    box(g,-88,-26,176,46,5,navy,ink,3)
+    box(g,-84,-22,168,38,3,null,'#e6b756',2)
+    for(const pin of [-76,76])circle(g,pin,-3,2.6,honey,ink)
+    g.fillStyle=cream
+    g.textAlign='center'
+    g.font='700 22px Barlow, sans-serif'
+    g.fillText(name.toUpperCase(),0,5,135)
+    g.restore()
     if(end) {
       box(g,-26,-55,47,55,5,red,ink,3)
       oval(g,-2,-55,25,8,'#e67b3d',ink,3)

@@ -91,3 +91,30 @@ test "unavailable routes and invalid resume requests fail closed" {
     assert resume(book,mut r,c,2) == 1
     assert abs(r.x - 2.0*SPAN) < 0.1
 }
+
+test "arrivals from above and below reach the counter and never pay twice" {
+    for i in 0..3 {
+        let c = Course {}
+        let book = Ledger {}
+        let r = Flight {}
+        assert start(book,mut r,mut c,0,0,0) == 1
+        r.status = 1
+        r.x = r.finish + 3.0
+        r.y = baseline(r.x) + (if i == 0 { -485.0 } else if i == 1 { 290.0 } else { 0.0 })
+        r.vx = 320.0 + 240.0*i.to_f64()
+        r.vy = -341.0
+        r.time = 15.5
+        settle(mut book,mut r)
+        let stamps = book.stamps
+        let landings: i32 = 0
+        for j in 0..160 {
+            if dock(mut r,c) == LAND { landings += 1 }
+            assert r.x >= r.prevX - 0.001
+        }
+        assert landings == 1
+        assert r.ground == c.count - 2
+        assert abs(r.x - r.finish - 225.0) < 0.001
+        assert r.time == 15.5 && r.vx == 0.0
+        assert book.stamps == stamps
+    }
+}

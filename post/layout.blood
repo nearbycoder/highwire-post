@@ -58,6 +58,8 @@ pub struct Flight {
     speedPeak: f64 = 0.0
     ropeTime: f64 = 0.0
     rampX: f64 = -500.0
+    coast: f64 = 0.0
+    braking: f64 = 0.0
     route: i32 = 0
     express: i32 = 0
     assist: i32 = 0

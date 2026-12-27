@@ -117,6 +117,8 @@ export class HUD {
     else if(e&K.MISS){this.miss=false;this.say('Back to post · +2s','alert',1.2)}
     else if(e&K.DELIVER)this.say('Delivered!','success',.94)
     else if(e&K.RESCUE)this.say('Lantern save!','success')
+    else if(e&K.SKY_HIT)this.say('High gate!','success')
+    else if(e&K.SKY_MISS)this.say('Below gate','alert')
     else if(e&K.STRAND)this.say('Knot '+r.secured+' / 14','success',.8)
     else if(e&K.TURBO)this.say('Flywheel!','perfect',.54)
     else if(e&K.SWEET)this.say('Perfect'+(r.chain>1?' ×'+r.chain:''),'perfect',.6)

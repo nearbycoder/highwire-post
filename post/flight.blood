@@ -215,9 +215,14 @@ priv fn arrival(mut book: Ledger, mut r: Flight) {
         r.events = r.events | CHECK
     }
     let mid = k.to_f64()*SPAN + SPAN*0.50
-    let cutoff = if r.express == 3 { -95.0f64 } else { -52.0f64 }
-    if r.prevX < mid && r.x >= mid && above < cutoff {
-        r.path = r.path | bit(k)
+    let threshold = if r.express == 3 { SKY_HEIGHT } else { 52.0f64 }
+    if r.prevX < mid && r.x >= mid {
+        if above < -threshold {
+            r.path = r.path | bit(k)
+            if r.express == 3 { r.events = r.events | SKY_HIT }
+        } else if r.express == 3 && !has(r.path, bit(k)) {
+            r.events = r.events | SKY_MISS
+        }
     }
 }
 
@@ -297,4 +302,45 @@ pub fn resume(book: Ledger, mut r: Flight, c: Course, checkpoint: i32) -> i32 {
 @export("hp_assist")
 pub fn adjust(mut r: Flight, level: i32) {
     r.assist = std.num.clamp(level, 0, 2)
+}
+
+// From the finish flag to the sorting counter the watch is stopped.
+// The courier's momentum runs out on the platform under a constant
+// braking force. The parcel net tosses a low arrival back up to the deck.
+@export("hp_dock")
+pub fn dock(mut r: Flight, c: Course) -> i32 {
+    r.events = 0
+    if r.status != 2 || c.count < 2 || r.coast >= 1.5 { return 0 }
+    let floor = c.count - 2
+    let deck = c.pieces[floor.to_u64()].y
+    let dist = r.finish + 225.0 - r.x
+    r.prevX = r.x
+    r.prevY = r.y
+    let remaining = r.braking - r.coast
+    if remaining <= DT {
+        r.x = r.finish + 225.0
+        r.vx = 0.0
+    } else {
+        r.vx = 2.0 * dist / remaining
+        r.x += r.vx*DT*(1.0 - 0.5*DT/remaining)
+    }
+    if r.ground < 0 {
+        let g = 1830.0
+        if r.coast == 0.0 {
+            if r.y > deck + 1.0 {
+                r.vy = -std.f64.sqrt(2.0*g*(r.y-deck + 23.0))
+            } else { r.vy = std.num.max(-175.0,r.vy) }
+        }
+        r.vy += g*DT
+        r.y += r.vy*DT
+        if r.y >= deck && r.vy >= 0.0 {
+            r.impact = r.vy
+            r.ground = floor
+            r.y = deck
+            r.vy = 0.0
+            r.events = LAND
+        }
+    }
+    r.coast += DT
+    r.events
 }

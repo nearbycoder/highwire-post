@@ -73,7 +73,7 @@ export class World {
   }
   reset(settings) {
     const {run:r}=this.sim
-    this.valley.set(r.route,r.express)
+    this.valley.set(r.route,r.express,r.finish)
     this.towns.set(this.valley)
     this.courier.reset()
     this.trails=new Trails()
@@ -112,7 +112,7 @@ export class World {
       dust.burst(r.x,r.y,ev&K.GRIND?16:10,ev&K.GRIND?'metal':'puff',.54)
       dust.ripple(r.x,r.y,cream,26)
     }
-    if(ev&(K.PICK|K.BELL|K.STRAND|K.RESCUE|K.TURBO)) {
+    if(ev&(K.PICK|K.BELL|K.STRAND|K.RESCUE|K.TURBO|K.SKY_HIT)) {
       dust.burst(r.x,r.y-39,15)
       dust.ripple(r.x,r.y-39,cream,75)
     }
@@ -121,7 +121,7 @@ export class World {
       dust.burst(r.x,r.y,9,'metal',.81)
       this.kickX=-2;this.kickY=3
     }
-    if(ev&K.DELIVER) {
+    if(ev&K.LAND&&r.status===2) {
       dust.burst(r.x+30,r.y-47,19,'paper',1.3)
       dust.burst(r.x+35,r.y-90,35,'spark',1.6)
     }
@@ -152,7 +152,7 @@ export class World {
     this.snap=false
     const jolt=s.less?0:Math.cos(this.t*71)
     const left=this.center-w*slot+jolt*this.kickX
-    let top=this.vertical-h*(h>w?.505:.563)+jolt*this.kickY
+    let top=this.vertical-h*(h>w?.505:.604)+jolt*this.kickY
     if (h<630)top-=10
     this.left=left;this.top=top
     this.kickX*=Math.exp(-dt*20);this.kickY*=Math.exp(-dt*20)
@@ -178,7 +178,7 @@ export class World {
       braid(g,threads,time,r,s.less)
     }
     if(left<154)this.towns.terminal(g,0,0,false,time,r.route,r.office)
-    if(right>r.finish-590)this.towns.terminal(g,r.finish+84,grade(r.finish)+143,true,time,r.route,r.office)
+    if(right>r.finish-280)this.towns.terminal(g,r.finish+311,grade(r.finish)+135,true,time,r.route,r.office)
     cable(g,sim,r,left,w,time)
     for(const p of visible) {
       if(p.kind===K.STATION && p.key)flag(g,p,time,p.key<=r.checkpoint,p.key===r.checkpoint+1,r.route===7)
@@ -202,11 +202,12 @@ export class World {
       else if(p.kind===K.CHIME && !(r.bells & 1<<p.key))signal(g,p,time,r.express)
     }
     if(r.express===3)for(let i=0;i<sim.course.spans;i++) {
-      const x=(i+.5)*K.SPAN, y=grade(x)-95
+      const x=(i+.5)*K.SPAN, y=grade(x)-K.SKY_HEIGHT
       if(x<left-55||x>right+55)continue
       const won=!!(r.path & 1<<i)
-      g.save();g.setLineDash([7,9]);line(g,[x,y,x,y-380],won?cream:'#ffe57da8',3);g.restore()
-      poly(g,[x-14,y,x,y-15,x+14,y,x,y+15],won?'#26877b':honey,ink,2)
+      const late=r.x>x&&!won
+      g.save();g.setLineDash([7,9]);line(g,[x,y,x,y-380],won?cream:late?red:'#ffe57da8',3);g.restore()
+      poly(g,[x-14,y,x,y-15,x+14,y,x,y+15],won?'#26877b':late?red:honey,ink,2)
       star(g,x,y-2,9,cream)
     }
     if(ghost && playing) {
@@ -217,6 +218,10 @@ export class World {
       g.globalAlpha=1
     }
     this.courierLayer(r,g,buttons,resting,dt,time)
+    if(r.status===2 && r.coast>.76 && r.coast<1.24 && !s.less) {
+      const k=(r.coast-.76)/.48
+      envelope(g,mix(r.x+18,r.finish+311,k),mix(r.y-48,grade(r.finish)+91,k)-149*k*(1-k),1.15-.42*k,.42-k*.66)
+    }
     g.restore()
     this.valley.weather(g,w,h,left,top,time,s)
     if(this.flash>0 && !s.less) {

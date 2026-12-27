@@ -6,7 +6,7 @@ const coat = '#175172', rim = '#ffca62'
 export const silks = [
   ['#e44920','#84221d','#ff8845'], ['#078986','#053d51','#79f5cc'],
   ['#da2a6b','#7b183d','#ff91ad'], ['#ffb109','#b24613','#fff0a1'],
-  ['#6160d2','#39326a','#e0beff']
+  ['#6160d2','#39326a','#e0beff'], ['#ffedd5','#792821','#ffbb41']
 ]
 
 // The pose is evaluated against feet in world space. The scarf is a chain
@@ -28,7 +28,7 @@ export class Courier {
     if(mask&K.SWEET)this.swell=1
   }
   advance(r,t,dt,rail=false,motionSafe=false) {
-    const held=r.hook>=0, walking=r.ground>=0 && !rail, resting=!r.status || r.ride
+    const held=r.hook>=0, walking=r.ground>=0 && !rail, resting=!r.status || r.ride || r.status===2&&r.vx<10
     const rise = clamp(-r.vy/540,-1,1)
     const go=(key,val,rate=14)=>{this[key]=mix(this[key],val,motion(rate,dt))}
     go('snag',0,10);go('squash',0,11);go('boost',0,7);go('swell',0,5);go('kick',0,8)
@@ -89,6 +89,13 @@ export class Courier {
     }
     if(!scarf.length)return
     poly(g,[...a,...b],palette[0],palette[1],1.6)
+    if(palette===silks[5]) {
+      // Diagonal airmail bars deform with the upper and lower scarf edges.
+      for(let i=0;i+6<a.length;i+=8){
+        const j=b.length-i-4
+        poly(g,[a[i],a[i+1],a[i+4],a[i+5],b[j-4],b[j-3],b[j],b[j+1]],i%16?'#164676':'#dc3622')
+      }
+    }
     line(g,shade,palette[2],1.6)
     const end=scarf.at(-1),u=scarf.at(-2)
     for(let i=-1;i<=1;i++)

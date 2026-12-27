@@ -9,7 +9,7 @@ export async function session(opts={}) {
   const server=serve(0)
   await once(server,'listening')
   const root=process.env.QA_ROOT||'http://127.0.0.1:'+server.address().port+'/highwire-post/'
-  const browser=await (opts.browser||chromium).launch({headless:true,args:opts.args})
+  const browser=await (opts.browser||chromium).launch({headless:true,args:opts.args,executablePath:process.env.QA_EXE})
   const errors=[]
   const newPage=async options=>{
     const page=await browser.newPage({viewport:{width:1280,height:720},...options})

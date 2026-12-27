@@ -12,6 +12,7 @@ export class Sound {
     this.cache=new Map()
     this.nodes=new Map()
     this.token=0
+    this.incoming=null
     this.spoken=null
     this.scoreName=''
     this.lastReel=-1
@@ -137,6 +138,7 @@ export class Sound {
     if(!voices[name])return
     this.hush()
     const token=++this.token
+    this.incoming=name
     const data=this.ready ? await Promise.race([this.load(name),new Promise(resolve=>setTimeout(resolve,850))]):null
     if(this.token!==token)return
     if(data && this.ready) {
@@ -144,6 +146,7 @@ export class Sound {
       n.src.start()
       this.nodes.set('speech',n)
     }
+    this.incoming=null
     this.spoken=name
     this.seconds=Math.max(voices[name].duration,voices[name].text.length/16)
     this.caption(this.settings.captions?voices[name].text:'')
@@ -152,6 +155,7 @@ export class Sound {
   hush() {
     ++this.token
     this.silence('speech',.09)
+    this.incoming=null
     this.spoken=null
     this.caption('')
     this.apply()
@@ -191,6 +195,7 @@ export class Sound {
     if(flags&(K.LIFT|K.RESCUE|K.TURBO))this.fx('gust',.5,1.85)
     if(flags&K.PICK)this.fx('shower',.37,1.35)
     if(flags&K.BELL)this.fx('arrive',.52,1.21)
+    if(flags&K.SKY_HIT)this.fx('ding',.49,.86)
     if(flags&K.STRAND)this.fx('seal',.5,.9)
     if(flags&K.RIDE)this.fx('wire',.46,.82)
     if(flags&K.CHECK)this.fx('clip',.29)

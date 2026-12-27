@@ -22,7 +22,7 @@ button:not(:focus-visible):enabled:hover{filter:brightness(1.04)}
 p{line-height:1.42;text-wrap:pretty}
 h1{font-size:clamp(32px,4vw,50px)}
 h2{font-size:clamp(27px,3.3vw,38px)}
-h3{font-size:23px}
+h3,.subheading{font-size:23px}
 b,strong{font-weight:800}
 #menu{
  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
@@ -211,7 +211,7 @@ body[data-backdrop="scene"] #menu{background:#0a1e2f87}
 .choice button:hover{box-shadow:inset 0 0 0 2px #a9702b}
 .assist-text{min-height:54px;margin-top:12px}
 .settings-body{display:grid;grid-template-columns:1fr 1fr;gap:32px}
-.settings-body h3{margin:8px 0}
+.settings-body .subheading{margin:8px 0}
 .switch,.slider{min-height:47px;width:100%;font-weight:650;border-bottom:1px solid var(--rule);padding:4px 0}
 .switch:hover{color:var(--flame)}
 .switch b{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#ebddb7;font-size:14px;color:#543d29;border:1px solid #846648;border-radius:24px;padding:4px 8px}
@@ -239,7 +239,7 @@ body[data-backdrop="scene"] #menu{background:#0a1e2f87}
 .sheet-foot .cta,.receipt-foot .cta{font-size:17px;padding:.75em 1em}
 .receipt,.express{width:min(100%,680px)}
 .receipt h1{font-size:clamp(34px,4vw,48px)}
-.print{position:relative;margin:0 0 3px 25px}
+.print{position:relative;margin:0 0 3px 45px;flex:none}
 .print .stamp{width:91px;transform:rotate(11deg);animation:strike .4s cubic-bezier(.57,.14,.38,1.44)}
 .seal{position:absolute;z-index:1;right:65%;bottom:-8px;border:3px double #923321;border-radius:50%;transform:rotate(-17deg);width:74px;aspect-ratio:1;font-size:13px;display:grid;place-content:center;text-align:center;color:#873523;mix-blend-mode:multiply;letter-spacing:.05em;line-height:1}
 .seal i{font-style:normal;margin-top:4px}
@@ -299,7 +299,7 @@ blockquote{font-size:clamp(21px,2.2vw,29px);font-style:italic;font-weight:520;li
 .credit-row .kicker{font-size:13px}
 .credit .tools-credit{font-size:14px}
 .afterword{background:#edd19685;border:1px solid #b48e56;padding:15px 18px;margin:18px auto 0;border-radius:5px}
-.afterword h3{margin-bottom:6px}
+.afterword .subheading{margin-bottom:6px}
 body.less *,body.less *:before,body.less *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 
 /* The atlas folds on a phone. Tall sheets scroll inside the game. */
@@ -363,7 +363,7 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .directory{padding:9px}
  .stops,.album .directory{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto;gap:6px}
  .stops button,.archive-entry{min-height:40px;flex-direction:column;justify-content:center;padding:3px;gap:3px;text-align:center;border-radius:4px;border:1px solid #b89d67b3}
- .stops button span:nth-child(2){display:none}
+ .stops button span:nth-child(2){position:absolute;width:1px;height:1px;clip-path:inset(100%);overflow:hidden;white-space:nowrap}
  .stops b{font-size:10px;min-height:13px}
  .archive-entry{font-size:0}
  .archive-entry svg{display:none}
@@ -399,7 +399,7 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .sheet-foot .cta,.receipt-foot .cta{padding:.79em .88em;font-size:16px}
  .sheet-foot .tiny,.receipt-foot .tiny{font-size:15px}
  .settings-body{gap:9px}
- .settings-body h3{margin:5px 0}
+ .settings-body .subheading{margin:5px 0}
  .settings .assist-text{min-height:45px;font-size:15px}
  .choice button{font-size:16px}
  .switch,.slider{min-height:42px}
@@ -420,7 +420,7 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .strand b{font-size:14px;line-height:1.08;text-align:left}
  .undo{font-size:14px}
  .job-card{padding:11px;gap:7px;grid-template-columns:auto 1fr auto}
- .job-card h3{font-size:20px}
+ .job-card .subheading{font-size:20px}
  .job-card strong{font-size:14px}
  .job-card p{font-size:14px}
  .job-card>.ui{display:none}
@@ -435,7 +435,7 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .chip{padding:5px 7px;gap:3px}
  .story-text{margin:14px 0;gap:8px}
  .receipt-foot .tiny{padding:4px}
- .print{margin-left:10px}
+ .print{margin-left:22px}
  .print .stamp{width:56px}
  .seal{width:45px;font-size:9px;border-width:2px;right:54%;bottom:-5px}
 }
@@ -593,4 +593,44 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .homecoming blockquote{font-size:19px;margin-block:6px}
  .homecoming .kicker{font-size:12px}
  .bathysphere{width:60px}
+}
+.dye[data-do="dye:5"] span{background:repeating-linear-gradient(-55deg,#bf321e 0 7px,#fff0dc 7px 12px,#154563 12px 19px,#fff0dc 19px 24px);border-block:1px solid #73442b}
+@media(max-width:480px){
+ .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 6px}
+ .dye span{width:57px}
+}
+
+.records{width:min(100%,980px)}
+.records .letter{padding:29px}
+.records table{width:100%;border-collapse:collapse;margin-block:16px;font-weight:740;font-variant-numeric:tabular-nums}
+.records td,.records th{text-align:center;padding:2px 6px;border-bottom:1px solid var(--rule)}
+.records th:first-child{text-align:left}
+.records thead th{font:700 16px var(--label);color:#94401f;letter-spacing:.08em;text-transform:uppercase;padding-block:8px;border-block:2px solid #ba8740}
+.records tbody tr:hover,.records tbody tr:focus-within{background:#eac78a75}
+.records tr .ui{color:var(--teal);width:18px}
+.records td small{font-weight:600;color:#735230}
+.records thead .label,.records th button{display:flex;align-items:center;gap:14px;font-weight:740;min-height:38px;text-align:left;width:100%;padding-inline:4px}
+.records .label{color:var(--flame)}
+.records tfoot{background:#dabe814d}
+.records tfoot td,.records tfoot th{padding-block:10px}
+.records-key{font-size:15px}
+@media (max-width:780px) {
+ .records .letter{padding:24px 13px}
+ .records table{font-size:14px}
+ .records thead th{font-size:13px;letter-spacing:0}
+ .records th button{gap:6px}
+ .records td,.records th{padding-inline:2px}
+ .records p{font-size:14px}
+ .records th button b{display:none}
+ .records th button{justify-content:center;text-decoration:underline;text-underline-offset:2px}
+}
+@media(max-width:480px){
+ .records .letter{padding:21px 10px}
+ .records tbody small{display:none}
+ .records table{font-size:13px}
+ .records thead th{font-size:12px}
+ .records .sheet-foot{gap:5px}
+ .records .sheet-foot .cta{font-size:15px}
+ .records .sheet-foot .tiny{font-size:14px}
+ .records tfoot small{font-size:10px}
 }

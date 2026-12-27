@@ -1,3 +1,4 @@
+import { Landmarks } from './landmarks.js'
 import { cream, honey, ink, red, navy, line, circle, rect, box, poly, path, oval, glow, gradient, star, clamp, mod, noise, surface, grade } from './paint.js'
 
 export const plateNames = ['alpenglow','vespers','saltwind','needles','stations','drift']
@@ -123,13 +124,16 @@ export class Valley {
     this.art=plates
     this.cache = new Map()
   }
-  set(id,job) {
+  set(id,job,finish) {
     this.id=id
     this.job=job
+    this.finish=finish
     this.sea=id===7
     this.blue=job===2 || (job===0 && (id===4||id===5))
     this.gold=!this.blue && (this.sea||id===6||id===3)
     this.frost = id===4 || id===5 || job===2
+    this.landmarks??=new Landmarks()
+    this.landmarks.set(id,this.blue)
     const key=this.blue?'blue':this.gold?'warm':'sunny'
     if(!this.cache.has(key)) {
       const hues= this.blue?['#c2b4d4','#7e88b7']:this.gold?['#f4c394','#c6886d']:['#fff4d8','#bdc9c6']
@@ -144,21 +148,20 @@ export class Valley {
     const img=this.blue?a.vespers:this.gold?a.saltwind:a.alpenglow
     const dist=cam*.042 + t*(settings.less?0:2.8)
     const bh=Math.max(h*1.12,w*.535), bw=bh*2.5
-    const by=(h-bh)*.5 - altitude*.082
+    const by=clamp((h-bh)*.5 - altitude*.082,h-bh,0)
     rect(g,0,0,w,h,this.blue?'#273d68':'#779dac')
     if(img.naturalWidth){
-      const shift=dist+bw*(this.id%4)*.136
-      for(let i=Math.floor(shift/bw);i<=Math.floor((w+shift)/bw);i++){
-        g.save();g.translate(i*bw-shift,by)
-        if(i%2) { g.translate(bw,0);g.scale(-1,1) }
-        g.drawImage(img,-1,0,bw+2,bh)
-        g.restore()
-      }
+      // Keep one continuous painting from the platform to the box. A
+      // repeated horizon would put two moons in the sky on wide screens.
+      const opening=this.blue?.53:[.04,.16,.31,.13,.3,.2,.18,.018][this.id]
+      const travel=settings.less?0:clamp(cam/this.finish,0,1)
+      const position=opening+(.91-opening)*travel+.012*Math.sin(t*.128)
+      g.drawImage(img,-(bw-w)*position,by,bw,bh)
     }
     if(this.id===1||this.id===2) rect(g,0,0,w,h,this.id===1?'#ca86301c':'#e88b9225')
     if(this.gold && !this.sea) {
       g.globalAlpha=.33
-      g.drawImage(a.alpenglow,0,h*.165,w,h*.92)
+      g.drawImage(a.alpenglow,0,0,w,h)
       g.globalAlpha=1
     }
     if(this.blue && !settings.less)
@@ -228,6 +231,7 @@ export class Valley {
       }
       g.globalAlpha=1
     }
+    this.landmarks.paint(g,w,h,cam,altitude,t,settings)
     // One deliberate layer of haze repays the contrast to interactive objects.
     rect(g,0,0,w,h,gradient(g,0,h*.12,0,h,[[0,mist+'00'],[.42,mist+(this.sea?'0a':'27')],[.85,skyline+'31'],[1,navy+'51']]))
     if(quality) {

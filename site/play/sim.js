@@ -64,6 +64,7 @@ export async function boot(bytes) {
     measure: () => e.hp_measure(b),
     wire: (id, x) => e.hp_wire(a, id, x),
     height: (p, t = run.time) => e.hp_height(p.ptr, t),
+    dock: () => e.hp_dock(b,c),
     step: buttons => e.hp_step(a, b, c, buttons),
     start(id, express = false, assist = 0) {
       if (!e.hp_start(a, b, c, id, +express, assist)) return false

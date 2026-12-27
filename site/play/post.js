@@ -80,9 +80,12 @@ export const assistNotes=[
   'More reach, wider timing and a slower flight. You still choose when to let go.',
   'One button. Hold Cast to swing, pump and let go automatically. Works through the rescue.',
 ]
-export const dyes=['Rowan','Juniper','Rosehip','Marigold','Bluebell']
+export const dyes=['Rowan','Juniper','Rosehip','Marigold','Bluebell','Air Mail']
 export const two=n=>String(n).padStart(2,'0')
-export const clock=t=>Math.floor(t/60)+':'+two(Math.floor(t%60))+'.'+two(Math.floor(t*100+1e-6)%100)
+export const clock=t=>{
+  const cs=Math.floor(t*100+1e-6)
+  return Math.floor(cs/6000)+':'+two(Math.floor(cs/100)%60)+'.'+two(cs%100)
+}
 export const number=n=>n.toLocaleString('en-US')
 export function target(sim,id,j){
   const spans=routes[id].count

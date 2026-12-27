@@ -8,6 +8,7 @@ import {World} from './world.js'
 import {Input} from './input.js'
 import {screens,updateFigures,moveCars} from './paper.js'
 import {icon} from '../marks.js'
+import {postmarks} from '../souvenir.js'
 
 const $=sel=>document.querySelector(sel)
 const smooth=(a,b,t)=>a+(b-a)*t
@@ -22,6 +23,19 @@ class PostOffice {
     this.scene=$('#scene')
     this.archive=new Archive(sim,()=>window.localStorage,matchMedia('(prefers-reduced-motion:reduce)').matches)
     this.s=this.archive.settings
+    if(location.hash==='#airmail' && (this.archive.airmail||!this.archive.available)){
+      this.archive.airmail=true
+      this.s.dye=5
+      this.newScarf=true
+      history.replaceState(null,'',location.pathname+location.search)
+    }
+    window.addEventListener('storage',()=>{
+      if(postmarks()===7 && !this.archive.airmail){
+        this.archive.airmail=true
+        if(this.page==='kit')this.refresh()
+        this.toast('Air Mail scarf in your outfit!')
+      }
+    })
     this.page='loading'
     this.stack=[]
     this.id=this.archive.selection
@@ -44,7 +58,6 @@ class PostOffice {
     this.sinceSave=0
     this.carTime=0
     this.isReady=false
-    this.scheduledVoice=''
     document.addEventListener('click',e=>{
       const element=e.target.closest('[data-do]')
       if(!element||element.disabled)return
@@ -70,6 +83,7 @@ class PostOffice {
     await this.world.ready
     this.isReady=true
     this.show('title')
+    if(this.newScarf)this.toast('Air Mail scarf tied. Ready for the post!',3)
     this.last=performance.now()
     this.loop=this.loop.bind(this)
     requestAnimationFrame(this.loop)
@@ -92,6 +106,7 @@ class PostOffice {
   announce(str){$('#announce').textContent=str}
   speak(key) {
     if(!key)return
+    if(this.s.captions&&this.menuOpen())this.menu.classList.add('reading')
     this.sound.speak(key)
   }
   sayOnce(key) {
@@ -137,6 +152,7 @@ class PostOffice {
     menu.innerHTML=screens[this.page](this)
     menu.dataset.page=this.page
     document.body.dataset.page=this.page
+    if(this.s.captions&&this.menu.querySelector('[data-do^="listen:"]'))this.menu.classList.add('reading')
     updateFigures(this)
     if(this.page==='atlas')moveCars(menu,this.sim,this.s.less)
     const chosen=focus&&[...menu.querySelectorAll('[data-do]')].find(b=>b.dataset.do===focus&&!b.disabled)
@@ -151,6 +167,7 @@ class PostOffice {
   show(name,stack=[],focus='') {
     this.input.clear()
     this.page=name
+    this.menu.classList.toggle('reading',this.s.captions&&!!(this.sound.spoken||this.sound.incoming))
     this.stack=stack
     this.menu.hidden=false
     this.hud.root.hidden=true
@@ -243,6 +260,8 @@ class PostOffice {
       case 'retry':this.retry();break
       case 'resume':this.unpause();break
       case 'settings': case 'manual': case 'kit':this.visit(cmd);break
+      case 'ledger':this.visit('ledger');break
+      case 'line':this.id=n;this.atlas();break
       case 'assist':
         s.assist=v===undefined?(s.assist+1)%3:n
         this.apply();this.refresh()
@@ -325,6 +344,8 @@ class PostOffice {
     else this.atlas()
   }
   fly(resumed){
+    this.toasting=0
+    $('#toast').hidden=true
     const r=this.r
     this.id=r.route
     this.archive.epilogue=''
@@ -365,6 +386,8 @@ class PostOffice {
   }
   unpause() {
     if(this.page!=='pause')return
+    this.toasting=0
+    $('#toast').hidden=true
     this.menu.hidden=true
     this.menu.innerHTML=''
     this.page='flight'
@@ -396,7 +419,8 @@ class PostOffice {
   }
   delivered() {
     this.page='arrival'
-    this.wait=this.s.less?.28:.87
+    this.wait=this.s.less?.42:1.35
+    this.acc=0
     this.input.clear()
     this.sound.breeze(false)
     this.archive.record(this.recording)
@@ -472,6 +496,15 @@ class PostOffice {
         }
       }
     } else {
+      this.acc+=dt*(this.s.less?3:1)
+      while(this.acc>=K.DT){
+        const ev=this.sim.dock()
+        if(ev){
+          this.world.event(ev)
+          this.sound.event(ev,r)
+        }
+        this.acc-=K.DT
+      }
       this.wait-=dt
       if(this.wait<=0){this.receipt();return}
     }

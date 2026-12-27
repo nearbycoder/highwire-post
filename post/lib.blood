@@ -50,3 +50,6 @@ priv fn zone(x: f64) -> i32 { std.num.max(0, (x / SPAN).to_i32()) }
 
 pub const RESCUE: i32 = 131072
 pub const TURBO: i32 = 262144
+pub const SKY_HIT: i32 = 524288
+pub const SKY_MISS: i32 = 1048576
+pub const SKY_HEIGHT: f64 = 155.0
