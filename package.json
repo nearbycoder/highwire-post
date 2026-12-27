@@ -9,6 +9,7 @@
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
     "qa": "node tests/browser.mjs",
+    "qa:controls": "node tests/controls.mjs",
     "qa:site": "node tests/site.mjs",
     "qa:access": "node tests/access.mjs",
     "qa:trip": "node tests/adventure.mjs",

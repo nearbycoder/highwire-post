@@ -285,7 +285,7 @@ body[data-page="flight"] #caption .nell{width:42px}
 }
 /* Reserve space before the recording loads and keep it until the next
    page. A voice ending must not move a button away from the pointer. */
-#menu.reading:not([data-page="title"]){--caption-space:83px}
+#menu.reading:not([data-page="title"]){--caption-space:calc(var(--bottom) + 85px)}
 #menu.reading:not([data-page="title"]):after{content:"";flex:none;height:var(--caption-space)}
 /* A long sheet scrolls in its own space above Nell’s line. Once the
    voice ends the same amount of padding takes its place below. */
@@ -293,6 +293,6 @@ body.talking #menu.reading:not([data-page="title"]){
  bottom:var(--caption-space);box-shadow:0 var(--caption-space) #0a273ed4
 }
 body.talking #menu.reading:not([data-page="title"]):after{display:none}
-@media(max-height:580px){
- #menu.reading:not([data-page="title"]){--caption-space:65px}
+@media(orientation:landscape) and (max-height:580px) and (min-width:540px){
+ #menu.reading:not([data-page="title"]){--caption-space:calc(var(--bottom) + 56px)}
 }

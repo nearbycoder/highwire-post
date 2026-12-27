@@ -331,7 +331,7 @@ function delivery(h) {
     action('braid','Braid the lines','cast','',true):action(express?'express':'atlas',express?'Express jobs':'Route atlas',express?'flag':'map','',true)
   return `<div class="sheet paper letter receipt">
     <div class="dispatch-head">
-      <div>${kicker('Delivered to '+route.to+' · '+(express?jobs[express][0]:'Line '+two(id+1)))}<h1>${heading}</h1></div>
+      <div>${kicker('Delivered to '+route.to+' · '+(express?jobs[express][0]:'Line&nbsp;'+two(id+1)))}<h1>${heading}</h1></div>
       <div class="print">${stamp(id)+badge(id)}</div>
     </div>
     <div class="story-text"><p>${detail}</p>${r.first?voice(line):''}</div>

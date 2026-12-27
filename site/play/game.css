@@ -469,6 +469,15 @@ body.less *,body.less *:before,body.less *:after{animation:none!important;transi
  .sheet{padding:24px 14px}
  .sheet h1{font-size:28px}
  .sheet-foot .cta{font-size:15px}
+ .receipt .kicker{font-size:12px}
+ .receipt .story-text{margin:8px 0}
+ .receipt .story-text p{font-size:15px;line-height:1.33}
+ .receipt-detail{padding:9px 0}
+ .receipt .awards{gap:5px;margin-top:8px}
+ .receipt .chip{padding:4px 6px}
+ .receipt-foot{margin-top:11px}
+ .receipt-foot .cta{padding:.78em .62em}
+ .receipt-foot .ui{display:none}
  .job-card{padding:10px;grid-template-columns:1fr auto}
  .job-symbol{display:none}
  .service-status{font-size:13px}

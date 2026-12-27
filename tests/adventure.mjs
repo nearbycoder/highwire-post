@@ -54,7 +54,11 @@ async function deliver(id,job=0) {
     await p.locator('#caption').waitFor({state:'visible'})
     await check('delivered','first-letter')
     const btn=p.locator('[data-do=atlas]')
-    const y=(await btn.boundingBox()).y
+    const {y,height:buttonHeight}=await btn.boundingBox()
+    const caption=await p.locator('#caption').boundingBox()
+    const menu=await p.locator('#menu').boundingBox()
+    assert.ok(menu.y+menu.height<=caption.y+1,'Caption covers scrollable content')
+    if(height>=568)assert.ok(y+buttonHeight<=caption.y,'First receipt actions should fit above Nell')
     await frames(65)
     assert.ok(await p.locator('#caption').isHidden())
     assert.ok(Math.abs(y-(await btn.boundingBox()).y)<2,'Button jumped when the caption ended')
