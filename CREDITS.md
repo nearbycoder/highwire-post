@@ -4,7 +4,7 @@ Highwire Post is an original game by [nearbycoder](https://github.com/nearbycode
 
 ## Code
 
-The [MIT license](LICENSE) covers the original game and site code, build scripts, tests and documentation. The playable build includes the [Blood source](post/) compiled to WebAssembly with [Blood](https://blood-lang.org/) 0.0.24. The [Blood license](site/licenses/blood.txt) accompanies the binary. Blood is copyright © 2026 Anomaly.
+The [MIT license](LICENSE) covers the original game and site code, build scripts, tests and documentation. The playable build includes the [Blood source](post/) compiled to WebAssembly with [Blood](https://blood-lang.org/) 0.0.28. The [Blood license](site/licenses/blood.txt) accompanies the binary. Blood is copyright © 2026 Anomaly.
 
 The rendering, vector motifs, animated courier, cloth, weather, architecture, machinery, UI, atlas and postcard compositor are part of this repository. There are no third-party game engines, ad scripts, analytics or remote model calls in the playable build.
 

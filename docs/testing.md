@@ -4,7 +4,9 @@ The routes below run locally from the repository root. The shipped game has no t
 
 ## Environment and commands
 
-The release check used Linux, Node 26.10.0, npm 12.1.0, Blood 0.0.24, Playwright 1.66.1 and axe-core 4.14.1. The lockfile pins the JavaScript development packages. Use a Playwright-supported host with the browser libraries and H.264/AAC codecs available. The game itself does not need those development tools.
+The current Wasm build uses Blood 0.0.28. Its native and Node tests passed on Linux with Node 26.15.1 and npm 11.21.3.
+
+The original release check used Linux, Node 26.10.0, npm 12.1.0, Blood 0.0.24, Playwright 1.66.1 and axe-core 4.14.1. The lockfile pins the JavaScript development packages. Use a Playwright-supported host with the browser libraries and H.264/AAC codecs available. The game itself does not need those development tools.
 
 ```sh
 npm ci
@@ -35,7 +37,7 @@ node tests/controls.mjs pad
 
 ## Simulation checks
 
-- **Build.** [scripts/build](../scripts/build) runs the Blood package checks and 11 native tests, then compiles the release cdylib for `wasm32-unknown-unknown` and regenerates the typed host layout. A fresh compiler cache and a second source directory produced identical Wasm and layout files. The release binary is 44,029 bytes. Blood lint reported zero findings.
+- **Build.** [scripts/build](../scripts/build) runs the Blood package checks and 11 native tests, then compiles the release cdylib for `wasm32-unknown-unknown` and regenerates the typed host layout. A fresh compiler cache and a second source directory produced identical Wasm and layout files. The current binary is 43,873 bytes. Blood lint reported zero findings.
 - **Native cases.** [Flight tests](../post/flight_tests.blood) cover the taut silk constraint and tangential impulse, the reel, spring, trolley, gates, resume validation and landing above or below the counter. [Service tests](../post/service_tests.blood) cover the two branches, fares, unique spools, independent depots and the one-use signal lamp.
 - **Wasm and content.** The 15 Node tests cover the standalone module, layout, time display, relay recovery, invalid saves, blocked storage, two-tab conflicts, trophies, stamps, media, transcript and fast-start MP4 structure. [The Wasm pilot](../tests/wasm.test.mjs) plays for all eight favors, 24 red stamps, 24 regular stars, all 24 Express seals and 32 depot improvements. It buys the improvements with earned stamps and plays repeat jobs for the last levels.
 - **Rescue.** [braids.mjs](../tests/braids.mjs) earns all seven inland profiles from a fresh book in Guided mode with no purchases. It tests every permutation of those seven spools, holding Cast. All 5,040 orders tied 14 knots with zero falls. Simulated times ranged from 44.07 to 47.49 seconds. This exhausts orderings of that earned set of profiles. Different players can record other heights.

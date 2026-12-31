@@ -55,11 +55,11 @@ Open [the local atlas](http://127.0.0.1:4186/highwire-post/) or [the game](http:
 
 ## Build and test
 
-The [Blood](https://blood-lang.org/) 0.0.24 package in [post](post/) owns the simulation and rules. JavaScript provides Canvas rendering, controls, menus, persistence and Web Audio. There is no browser dependency on npm or a remote service.
+The [Blood](https://blood-lang.org/) 0.0.28 package in [post](post/) owns the simulation and rules. JavaScript provides Canvas rendering, controls, menus, persistence and Web Audio. There is no browser dependency on npm or a remote service.
 
 ```sh
 npm ci
-# If Blood 0.0.24 is not in the standard toolchain location or on PATH
+# If Blood 0.0.28 is not in the standard toolchain location or on PATH
 export BLOOD_BIN=/absolute/path/to/blood
 npm run build
 npm test
